@@ -7,13 +7,13 @@ export type PremiumFrameId =
     | 'apex' | 'redline' | 'wind-tunnel' | 'night-road' | 'volt' | 'gold'
     | 'sparks' | 'hud' | 'pulse' | 'kustom' | 'podium' | 'telemetry'
     | 'rank-rookie' | 'rank-street' | 'rank-explorer' | 'rank-commander' | 'rank-master' | 'rank-elite' | 'rank-legend'
-    | 'convoy' | 'storyteller' | 'kilometre' | 'founder';
+    | 'convoy' | 'storyteller' | 'kilometre' | 'founder' | 'atlas';
 
 export const PREMIUM_FRAME_IDS: PremiumFrameId[] = [
     'apex', 'redline', 'wind-tunnel', 'night-road', 'volt', 'gold',
     'sparks', 'hud', 'pulse', 'kustom', 'podium', 'telemetry',
     'rank-rookie', 'rank-street', 'rank-explorer', 'rank-commander', 'rank-master', 'rank-elite', 'rank-legend',
-    'convoy', 'storyteller', 'kilometre', 'founder',
+    'convoy', 'storyteller', 'kilometre', 'founder', 'atlas',
 ];
 
 export type RGB = [number, number, number];
@@ -2775,6 +2775,475 @@ const founder: FrameDef<{ cyc: number; glitter: Glitter[] }> = {
     },
 };
 
+// ============================================================================
+// ROTA ATLASI — 10 rota tamamlayanlara özel.
+// Gül altını bir usturlap: gece moru gök minesinde bulutsular süzülür, yıldızlar kırpışır.
+// Tamamlanan her rota halkadaki takımyıldızda bir yıldızdır; tema renginde bir kuyruklu yıldız rotaları
+// sırayla dolaşıp her yıldızı tutuşturur, kadrandaki iki alidat ibresi onu izler. Çerçevenin çevresinde
+// üç armiller halka üç boyutlu döner: arkadan geçerken halkanın ve profil fotoğrafının arkasında kalır.
+// 10 rota tamamlanınca kuyruklu yıldız 10. rotadan 1.'ye dönüp takımyıldızı kapatır: yıldızlar birlikte
+// parlar, tepedeki askı halkasında kutup yıldızı doğar, şok dalgası yayılır, dışarıda yıldızlar kayar.
+// env.level (0-10): tamamlanan rota sayısı; 10'un altında o kadar yıldız yanar.
+// ============================================================================
+
+const ATLAS_ROUTES = 10;
+const ATLAS_STEP = 0.55; // kuyruklu yıldızın bir rotadan ötekine geçiş süresi (sn)
+const ATLAS_HOLD = 2.6; // takımyıldız kapandıktan sonraki final
+const ROSE_STOPS = ['#5c2f1e', '#d4917a', '#ffe2d3', '#b86b52', '#6e3826'];
+const ROSE: RGB = [240, 186, 160];
+const ROSE_DARK: RGB = [92, 44, 28];
+const STARLIGHT: RGB = [222, 230, 255];
+const NEBULA: RGB[] = [[132, 84, 255], [255, 84, 182], [64, 196, 255], [96, 70, 210]];
+
+// Takımyıldızın yıldızları: halkanın çevresinde hafif düzensiz, iç ve dış yörüngeler arasında zikzak çizer
+const ATLAS_STARS: [number, number][] = [80, 90, 83, 92, 79, 88, 93, 81, 89, 84].map((r, k) => {
+    const a = -Math.PI / 2 + ((k + 0.5) / ATLAS_ROUTES) * TAU + [3, -4, 2, -3, 5, -2, 3, -5, 2, -3][k] * DEG;
+    return [r * Math.cos(a), r * Math.sin(a)];
+});
+
+// u: 0 = 1. yıldız, 9 = 10. yıldız, 10 = takımyıldız kapanıp yeniden 1. yıldız
+const atlasPt = (u: number): [number, number] => {
+    const k = Math.max(0, Math.floor(u)), f = u - k;
+    const a = ATLAS_STARS[k % ATLAS_ROUTES], b = ATLAS_STARS[(k + 1) % ATLAS_ROUTES];
+    return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)];
+};
+
+// Armiller halka: ekseni eğik, yassı bir metal levha halkası. Yalnızca ön (front) ya da arka yarısını çizer;
+// arka yarı gövdeden önce çizilip halkanın altında kalır, ön yarı en üstte.
+const armillary = (
+    ctx: CanvasRenderingContext2D, t: number, R: number, w: number, inc: number, node: number,
+    front: boolean, alpha: number, ticks: boolean,
+) => {
+    const N = 120;
+    const ci = Math.cos(inc), si = Math.sin(inc), cn = Math.cos(node), sn = Math.sin(node);
+    const P = (r: number, th: number): [number, number] => {
+        const x0 = r * Math.cos(th), y0 = r * Math.sin(th) * ci;
+        return [x0 * cn - y0 * sn, x0 * sn + y0 * cn];
+    };
+    const face = Math.abs(ci);
+    const glint = t * 0.9 + R;
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < N; i++) {
+        const th0 = (i / N) * TAU, th1 = ((i + 1.08) / N) * TAU, thm = ((i + 0.5) / N) * TAU;
+        const zm = Math.sin(thm) * si;
+        if ((zm >= 0) !== front) continue;
+        const depth = (zm + 1) / 2;
+        const d = ((thm - glint) % TAU + TAU * 1.5) % TAU - Math.PI;
+        const gl = Math.exp(-((d / 0.32) ** 2));
+        // Saydamlık yerine renk koyulaşır: üst üste binen dilimler çizgili görünmesin
+        const base = mix(ROSE_DARK, ROSE, (0.12 + 0.5 * depth + 0.25 * face) * alpha);
+        const col = mix(base, WHITE, 0.7 * gl * alpha);
+        const a = 1;
+        const [ox0, oy0] = P(R + w / 2, th0), [ox1, oy1] = P(R + w / 2, th1);
+        const [ix1, iy1] = P(R - w / 2, th1), [ix0, iy0] = P(R - w / 2, th0);
+        // Kenardan bakınca da görünsün diye ortadan ince bir çizgi
+        const [cx0, cy0] = P(R, th0), [cx1, cy1] = P(R, th1);
+        ctx.strokeStyle = rgba(col, a); ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(cx1, cy1); ctx.stroke();
+        ctx.fillStyle = rgba(col, a);
+        ctx.beginPath(); ctx.moveTo(ox0, oy0); ctx.lineTo(ox1, oy1); ctx.lineTo(ix1, iy1); ctx.lineTo(ix0, iy0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = rgba(mix(col, WHITE, 0.55), 0.9); ctx.lineWidth = 0.35;
+        ctx.beginPath(); ctx.moveTo(ox0, oy0); ctx.lineTo(ox1, oy1); ctx.stroke();
+        ctx.strokeStyle = 'rgba(40,16,8,.9)'; ctx.lineWidth = 0.45;
+        ctx.beginPath(); ctx.moveTo(ix0, iy0); ctx.lineTo(ix1, iy1); ctx.stroke();
+    }
+    if (ticks && face > 0.15) {
+        ctx.strokeStyle = `rgba(70,30,15,${0.45 * face})`; ctx.lineWidth = 0.3;
+        ctx.beginPath();
+        for (let i = 0; i < 36; i++) {
+            const th = (i / 36) * TAU;
+            if ((Math.sin(th) * si >= 0) !== front) continue;
+            const inset = i % 3 === 0 ? 0.5 : 1.6;
+            const [x0, y0] = P(R - w / 2 + inset, th), [x1, y1] = P(R + w / 2 - 0.5, th);
+            ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+        }
+        ctx.stroke();
+    }
+};
+
+// Halka üzerindeki gezegen: ön yarıdaysa halkayla birlikte önde çizilir
+const armillaryBead = (
+    ctx: CanvasRenderingContext2D, R: number, inc: number, node: number, th: number, front: boolean,
+    col: RGB, size: number, glow: number,
+) => {
+    const z = Math.sin(th) * Math.sin(inc);
+    if ((z >= 0) !== front) return;
+    const x0 = R * Math.cos(th), y0 = R * Math.sin(th) * Math.cos(inc);
+    const x = x0 * Math.cos(node) - y0 * Math.sin(node), y = x0 * Math.sin(node) + y0 * Math.cos(node);
+    const k = 0.6 + 0.4 * (z / R + 1) / 2;
+    ctx.globalCompositeOperation = 'lighter';
+    bloom(ctx, x, y, glow * k, col, 0.9 * k);
+    ctx.globalCompositeOperation = 'source-over';
+    const g = ctx.createRadialGradient(x - size * 0.35, y - size * 0.35, 0, x, y, size);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, rgba(mix(col, WHITE, 0.35), 1)); g.addColorStop(1, rgba(mix(col, [0, 0, 0], 0.45), 1));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, size * k, 0, TAU); ctx.fill();
+};
+
+// Usturlabın askı tahtı (kürsü) ve askı halkası; ortadaki minede tamamlanan rota sayısı
+const atlasThrone = (ctx: CanvasRenderingContext2D, t: number, accent: RGB, label: string, full: boolean) => {
+    ctx.save();
+    const shape = () => {
+        ctx.beginPath();
+        ctx.moveTo(-20, -95.4);
+        ctx.bezierCurveTo(-19, -99.5, -14, -100.5, -12.5, -103.5);
+        ctx.bezierCurveTo(-17.5, -104.5, -19, -110, -15, -112.5);
+        ctx.bezierCurveTo(-11.5, -114.6, -8, -112.2, -9, -109.6);
+        ctx.bezierCurveTo(-6.5, -112.6, -3.5, -114.2, 0, -114.6);
+        ctx.bezierCurveTo(3.5, -114.2, 6.5, -112.6, 9, -109.6);
+        ctx.bezierCurveTo(8, -112.2, 11.5, -114.6, 15, -112.5);
+        ctx.bezierCurveTo(19, -110, 17.5, -104.5, 12.5, -103.5);
+        ctx.bezierCurveTo(14, -100.5, 19, -99.5, 20, -95.4);
+        ctx.closePath();
+    };
+    // Gölge ve gövde
+    ctx.save(); ctx.translate(0.6, 1.2); shape(); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill(); ctx.restore();
+    const body = ctx.createLinearGradient(0, -115, 0, -95);
+    body.addColorStop(0, '#ffe9dc'); body.addColorStop(0.35, '#e2a68b'); body.addColorStop(0.7, '#a95f45'); body.addColorStop(1, '#5c2f1e');
+    shape(); ctx.fillStyle = body; ctx.fill();
+    ctx.strokeStyle = 'rgba(60,24,12,.85)'; ctx.lineWidth = 0.6; ctx.stroke();
+    // Kayan parlama
+    ctx.save(); shape(); ctx.clip();
+    const sx = lerp(-40, 40, ((t * 0.32) % 1.6) / 1.6 * 1.6 - 0.3);
+    const sw = ctx.createLinearGradient(sx - 8, 0, sx + 8, 0);
+    sw.addColorStop(0, 'rgba(255,255,255,0)'); sw.addColorStop(0.5, 'rgba(255,255,255,.55)'); sw.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sw; ctx.fillRect(-25, -120, 50, 26);
+    ctx.restore();
+    // İşlemeli delikler (kafes)
+    for (const [x, y, r] of [[-14.6, -108.6, 1.5], [14.6, -108.6, 1.5], [-15.6, -99.4, 1], [15.6, -99.4, 1]] as [number, number, number][]) {
+        ctx.fillStyle = '#120a24'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,226,211,.5)'; ctx.lineWidth = 0.3; ctx.stroke();
+    }
+    // Askı düğmesi ve halka
+    ctx.fillStyle = metal(ctx, ROSE_STOPS, t * 0.8, 2);
+    ctx.beginPath(); ctx.arc(0, -115.6, 1.9, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,24,12,.85)'; ctx.lineWidth = 0.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(60,24,12,.9)'; ctx.lineWidth = 2.3;
+    ctx.beginPath(); ctx.arc(0, -121, 4.4, 0, TAU); ctx.stroke();
+    const ring = ctx.createLinearGradient(-4, -125, 4, -117);
+    ring.addColorStop(0, '#fff1e8'); ring.addColorStop(0.5, '#d4917a'); ring.addColorStop(1, '#7a3c27');
+    ctx.strokeStyle = ring; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, -121, 4.4, 0, TAU); ctx.stroke();
+    // Mine madalyon
+    const disc = ctx.createRadialGradient(-2.5, -107.5, 0.5, 0, -105, 8);
+    disc.addColorStop(0, '#2a1a5e'); disc.addColorStop(1, '#09061a');
+    ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(0, -105, 6.6, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#f0baa0'; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.strokeStyle = 'rgba(60,24,12,.8)'; ctx.lineWidth = 0.3;
+    ctx.beginPath(); ctx.arc(0, -105, 7.2, 0, TAU); ctx.stroke();
+    if (showText(ctx)) {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = full ? rgba(mix(accent, WHITE, 0.55), 1) : '#f4dccd';
+        ctx.font = `800 ${full ? 5.6 : 4.2}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.fillText(label, 0, -106.2);
+        ctx.fillStyle = 'rgba(240,186,160,.9)';
+        ctx.font = '800 1.9px system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.fillText('ROTA', 0, -102.2);
+    }
+    ctx.restore();
+};
+
+interface Meteor { x: number; y: number; vx: number; vy: number; life: number; max: number }
+interface SkyStar { a: number; r: number; ph: number; size: number }
+
+const atlas: FrameDef<{ cyc: number; sky: SkyStar[]; dust: Dust[]; meteors: Meteor[]; nextMeteor: number; sparks: KmSpark[] }> = {
+    init: ({ rnd }) => ({
+        cyc: 0, meteors: [], nextMeteor: 1.2, sparks: [],
+        sky: Array.from({ length: 90 }, () => ({ a: rnd() * TAU, r: 75 + rnd() * 20, ph: rnd() * TAU, size: 0.25 + rnd() ** 2 * 0.75 })),
+        dust: Array.from({ length: 36 }, () => ({
+            a: rnd() * TAU, r: 103 + rnd() * 24, w: (0.04 + rnd() * 0.14) * (rnd() < 0.5 ? 1 : -1), ph: rnd() * TAU, size: 0.45 + rnd() * 0.9,
+        })),
+    }),
+    step: (s, { dt, rnd, level }) => {
+        const lit = Math.max(0, Math.min(ATLAS_ROUTES, Math.round(level)));
+        const full = lit === ATLAS_ROUTES;
+        const cycle = full ? ATLAS_ROUTES * ATLAS_STEP + ATLAS_HOLD : Math.max(0, lit - 1) * ATLAS_STEP + 1.8;
+        const prev = s.cyc;
+        s.cyc = (s.cyc + dt) % cycle;
+        // Takımyıldız kapandığı an kutup yıldızından kıvılcımlar saçılır
+        const closeAt = ATLAS_ROUTES * ATLAS_STEP;
+        if (full && prev < closeAt && s.cyc >= closeAt) {
+            for (let i = 0; i < 46; i++) {
+                const a = rnd() * TAU, v = 30 + rnd() * 75, max = 0.9 + rnd() * 0.9;
+                s.sparks.push({ x: 0, y: -121, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, life: max, max, size: 0.5 + rnd() * 1.1 });
+            }
+        }
+        for (const p of s.sparks) { p.vy += 60 * dt; p.vx *= 1 - 1.6 * dt; p.vy *= 1 - 1.6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+        s.sparks = s.sparks.filter(p => p.life > 0);
+        for (const d of s.dust) d.a += d.w * dt;
+        if (full && (s.nextMeteor -= dt) <= 0) {
+            s.nextMeteor = 1.1 + rnd() * 1.8;
+            const a = rnd() * TAU, dir = a + Math.PI / 2 * (rnd() < 0.5 ? 1 : -1) + (rnd() - 0.5) * 0.5, v = 150 + rnd() * 70, max = 0.5 + rnd() * 0.25;
+            s.meteors.push({ x: 124 * Math.cos(a), y: 124 * Math.sin(a), vx: Math.cos(dir) * v, vy: Math.sin(dir) * v, life: max, max });
+        }
+        for (const m of s.meteors) { m.x += m.vx * dt; m.y += m.vy * dt; m.life -= dt; }
+        s.meteors = s.meteors.filter(m => m.life > 0);
+    },
+    draw: (s, { ctx, t, accent, level }) => {
+        const lit = Math.max(0, Math.min(ATLAS_ROUTES, Math.round(level)));
+        const full = lit === ATLAS_ROUTES;
+        const travelEnd = full ? ATLAS_ROUTES : Math.max(0, lit - 1);
+        const u = lit ? Math.min(travelEnd, s.cyc / ATLAS_STEP) : -1;
+        const since = full ? s.cyc - ATLAS_ROUTES * ATLAS_STEP : -1;
+        const fin = since >= 0 ? Math.exp(-since * 1.5) : 0;
+        const glowC = mix(accent, NEBULA[0], 0.45);
+
+        // Takımyıldız tamamken dışarıda mor-tema renginde hale
+        if (full) {
+            const h = ctx.createRadialGradient(0, 0, 96, 0, 0, 128);
+            h.addColorStop(0, rgba(glowC, 0.34 + 0.08 * Math.sin(t * 1.4) + 0.35 * fin)); h.addColorStop(1, rgba(glowC, 0));
+            annulus(ctx, 96, 128); ctx.fillStyle = h; ctx.fill();
+            for (const d of s.dust) {
+                const tw = 0.5 + 0.5 * Math.sin(t * 2.2 + d.ph);
+                const x = d.r * Math.cos(d.a), y = d.r * Math.sin(d.a);
+                if (d.size > 1.1) { star(ctx, x, y, d.size * 3.4 * tw, d.ph, 0.35 + 0.6 * tw); continue; }
+                const c = d.ph < 0.8 ? accent : d.ph < 4.2 ? STARLIGHT : ROSE;
+                ctx.fillStyle = rgba(mix(c, WHITE, 0.4), 0.2 + 0.7 * tw);
+                ctx.beginPath(); ctx.arc(x, y, d.size * (0.6 + 0.4 * tw), 0, TAU); ctx.fill();
+            }
+        }
+
+        // Armiller halkalar: biri hep var, ikisi 10 rota tamamlanınca eklenir
+        const rings: { R: number; w: number; inc: number; node: number; alpha: number; ticks: boolean }[] = [
+            { R: 112, w: 5.6, inc: (74 + 4 * Math.sin(t * 0.23)) * DEG, node: (-16 + 5 * Math.sin(t * 0.17)) * DEG, alpha: full ? 1 : 0.75, ticks: true },
+        ];
+        if (full) {
+            rings.push({ R: 107, w: 3.8, inc: t * 0.42, node: 64 * DEG, alpha: 0.95, ticks: false });
+            rings.push({ R: 103.5, w: 2.8, inc: 60 * DEG, node: 148 * DEG + t * 0.06, alpha: 0.9, ticks: false });
+        }
+        const beads = (front: boolean) => {
+            const A = rings[0];
+            armillaryBead(ctx, A.R, A.inc, A.node, t * 0.5, front, accent, 2.2, 9);
+            if (full) {
+                const C = rings[2];
+                armillaryBead(ctx, C.R, C.inc, C.node, -t * 0.8 + 2, front, STARLIGHT, 1.4, 5);
+            }
+        };
+        ctx.save();
+        annulus(ctx, 72, 140); ctx.clip();
+        for (const r of rings) armillary(ctx, t, r.R, r.w, r.inc, r.node, false, r.alpha * 0.85, r.ticks);
+        beads(false);
+        ctx.restore();
+
+        // Gök minesi: gece moru, bulutsular ve dönen yıldız alanı
+        const enamel = ctx.createRadialGradient(0, 0, 74, 0, 0, 96);
+        enamel.addColorStop(0, '#060515'); enamel.addColorStop(0.5, '#181042'); enamel.addColorStop(1, '#070514');
+        annulus(ctx, 74, 96); ctx.fillStyle = enamel; ctx.fill();
+        ctx.save();
+        annulus(ctx, 74, 96); ctx.clip();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let j = 0; j < 6; j++) {
+            const a = j * 1.05 + t * 0.045 * (j % 2 ? 1 : -1.3), r = 85 + 4 * Math.sin(t * 0.3 + j);
+            const c = j === 5 ? accent : NEBULA[j % NEBULA.length];
+            const g = ctx.createRadialGradient(r * Math.cos(a), r * Math.sin(a), 0, r * Math.cos(a), r * Math.sin(a), 17 + 3 * (j % 3));
+            g.addColorStop(0, rgba(c, j === 5 ? 0.3 : 0.27)); g.addColorStop(1, rgba(c, 0));
+            ctx.fillStyle = g; ctx.fillRect(r * Math.cos(a) - 22, r * Math.sin(a) - 22, 44, 44);
+        }
+        const rot = t * 0.018;
+        for (const st of s.sky) {
+            const tw = 0.5 + 0.5 * Math.sin(t * 1.9 + st.ph * 3);
+            const a = st.a + rot;
+            ctx.fillStyle = rgba(STARLIGHT, 0.25 + 0.65 * tw * tw);
+            ctx.beginPath(); ctx.arc(st.r * Math.cos(a), st.r * Math.sin(a), st.size * (0.8 + 0.3 * tw), 0, TAU); ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        // Gök ızgarası: enlem halkası ve meridyenler
+        ctx.strokeStyle = 'rgba(240,186,160,.16)'; ctx.lineWidth = 0.35;
+        ctx.setLineDash([0.8, 2]);
+        ctx.beginPath(); ctx.arc(0, 0, 85.5, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(240,186,160,.08)';
+        ctx.beginPath();
+        for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * TAU + rot * 2;
+            ctx.moveTo(75 * Math.cos(a), 75 * Math.sin(a)); ctx.lineTo(95.5 * Math.cos(a), 95.5 * Math.sin(a));
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Gül altını kadran: dış bilezikte derece çizgileri
+        metalBand(ctx, 96, 100.5, ROSE_STOPS, t * 0.4, 3);
+        metalBand(ctx, 71.5, 74, ROSE_STOPS, -t * 0.4 + 0.9, 3);
+        hairline(ctx, 74, 'rgba(50,20,10,.75)', 0.6); hairline(ctx, 96, 'rgba(50,20,10,.75)', 0.6);
+        hairline(ctx, 100.5, 'rgba(50,20,10,.6)', 0.4);
+        ctx.strokeStyle = 'rgba(70,30,15,.6)'; ctx.lineWidth = 0.32;
+        ctx.beginPath();
+        for (let i = 0; i < 72; i++) {
+            const a = (i / 72) * TAU, r1 = i % 6 === 0 ? 99.6 : i % 2 === 0 ? 98.6 : 97.9;
+            ctx.moveTo(96.4 * Math.cos(a), 96.4 * Math.sin(a)); ctx.lineTo(r1 * Math.cos(a), r1 * Math.sin(a));
+        }
+        ctx.stroke();
+        // Kadranın dışında inci dizisi
+        for (const [r, dx, fill] of [[0.95, 0, '#5c2f1e'], [0.75, -0.12, '#d4917a'], [0.32, -0.3, '#fff3ea']] as [number, number, string][]) {
+            ctx.fillStyle = fill;
+            ctx.beginPath();
+            for (let i = 0; i < 64; i++) {
+                const a = (i / 64) * TAU, x = 102.1 * Math.cos(a) + dx, y = 102.1 * Math.sin(a) + dx;
+                ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
+            }
+            ctx.fill();
+        }
+
+        // Takımyıldız çizgileri: tamamlanan rotalar arasında gül altını, kalanlar kesik çizgi
+        ctx.lineCap = 'round';
+        for (let k = 0; k < ATLAS_ROUTES; k++) {
+            const closing = k === ATLAS_ROUTES - 1;
+            const [ax, ay] = ATLAS_STARS[k], [bx, by] = ATLAS_STARS[(k + 1) % ATLAS_ROUTES];
+            const done = closing ? full : k + 1 < lit;
+            if (!done) {
+                if (closing) continue;
+                ctx.setLineDash([1.1, 1.9]); ctx.strokeStyle = 'rgba(200,190,255,.24)'; ctx.lineWidth = 0.55;
+                ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+                ctx.setLineDash([]);
+                continue;
+            }
+            // Kapanış çizgisi kuyruklu yıldızın arkasından çizilir
+            const reach = closing ? clamp(u - (ATLAS_ROUTES - 1)) : 1;
+            if (reach <= 0) continue;
+            const ex = lerp(ax, bx, reach), ey = lerp(ay, by, reach);
+            const fresh = u >= k + 1 ? Math.exp(-(u - k - 1) * 0.9) : u > k ? 1 : 0;
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = rgba(glowC, 0.2 + 0.25 * fresh + 0.5 * fin); ctx.lineWidth = 2.6 + 2 * fin;
+            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.strokeStyle = rgba(mix(ROSE, WHITE, 0.3 + 0.5 * fresh + 0.5 * fin), 0.85); ctx.lineWidth = 0.75;
+            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+        }
+
+        // Yıldızlar: tamamlanan her rota bir yıldız; kuyruklu yıldız geçerken tutuşur
+        for (let k = 0; k < ATLAS_ROUTES; k++) {
+            const [x, y] = ATLAS_STARS[k];
+            if (k >= lit) {
+                ctx.strokeStyle = 'rgba(200,190,255,.42)'; ctx.lineWidth = 0.5;
+                ctx.beginPath(); ctx.arc(x, y, 1.6, 0, TAU); ctx.stroke();
+                ctx.fillStyle = 'rgba(200,190,255,.28)'; ctx.beginPath(); ctx.arc(x, y, 0.55, 0, TAU); ctx.fill();
+                continue;
+            }
+            const ign = u >= k ? Math.exp(-(u - k) * ATLAS_STEP * 2.4) : 0;
+            const b = Math.min(1.4, ign + fin);
+            const tw = 0.85 + 0.15 * Math.sin(t * 3.1 + k * 1.7);
+            const col = mix(accent, STARLIGHT, 0.55);
+            ctx.globalCompositeOperation = 'lighter';
+            bloom(ctx, x, y, (5.5 + 6 * b) * tw, col, 0.5 + 0.45 * b);
+            flare(ctx, x, y, (6 + 8 * b) * tw, 0, STARLIGHT, 0.75 + 0.25 * Math.min(1, b));
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(x, y, 1.05 + 0.5 * Math.min(1, b), 0, TAU); ctx.fill();
+        }
+
+        // Kuyruklu yıldız: rotaları sırayla dolaşır
+        let cometAng = -Math.PI / 2 + t * 0.2;
+        if (lit > 0) {
+            for (let j = 22; j > 0; j--) {
+                const uu = u - j * 0.028;
+                if (uu < 0) continue;
+                const [x, y] = atlasPt(uu);
+                ctx.fillStyle = rgba(mix(accent, WHITE, 0.35), (1 - j / 23) * 0.85);
+                ctx.beginPath(); ctx.arc(x, y, 1.5 * (1 - j / 26), 0, TAU); ctx.fill();
+            }
+            const [cx, cy] = atlasPt(Math.max(0, u));
+            cometAng = Math.atan2(cy, cx);
+            ctx.globalCompositeOperation = 'lighter';
+            bloom(ctx, cx, cy, 9, accent, 1);
+            flare(ctx, cx, cy, 5.5, t * 2, mix(accent, WHITE, 0.4), 0.8);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 1.4, 0, TAU); ctx.fill();
+        }
+
+        // Alidat: kadranda karşılıklı iki ibre kuyruklu yıldızı izler
+        for (const off of [0, Math.PI]) {
+            const a = cometAng + off;
+            // Alidadın camı: halkanın üstünde yarı saydam bir cetvel
+            const ca = Math.cos(a), sa = Math.sin(a), px = -sa * 1.8, py = ca * 1.8;
+            ctx.fillStyle = 'rgba(255,226,211,.07)';
+            ctx.beginPath();
+            ctx.moveTo(74 * ca + px, 74 * sa + py); ctx.lineTo(96 * ca + px, 96 * sa + py);
+            ctx.lineTo(96 * ca - px, 96 * sa - py); ctx.lineTo(74 * ca - px, 74 * sa - py);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,226,211,.22)'; ctx.lineWidth = 0.3; ctx.stroke();
+            spike(ctx, a, 102.8, 92.8, 0.04, '#ffe2d3', '#8a4a32');
+            ctx.fillStyle = rgba(mix(accent, WHITE, 0.3), 1);
+            ctx.beginPath(); ctx.arc(100.2 * Math.cos(a), 100.2 * Math.sin(a), 0.9, 0, TAU); ctx.fill();
+        }
+
+        // Halkaların ön yarısı
+        ctx.save();
+        annulus(ctx, 72, 140); ctx.clip();
+        for (const r of rings) armillary(ctx, t, r.R, r.w, r.inc, r.node, true, r.alpha, r.ticks);
+        beads(true);
+        ctx.restore();
+
+        sheen(ctx, 71.5, 100.5, t * 0.9, 0.32, true);
+        hairline(ctx, 71.8, 'rgba(0,0,0,.35)', 0.5);
+
+        // Takımyıldız kapanınca şok dalgası
+        if (fin > 0.02) {
+            const q = 1 - fin;
+            const R = 100 + 28 * (1 - (1 - q) * (1 - q));
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = rgba(glowC, fin * 0.4); ctx.lineWidth = 7 * fin + 1;
+            ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+            ctx.strokeStyle = rgba(mix(glowC, WHITE, 0.6), fin); ctx.lineWidth = 1.8 * fin + 0.4;
+            ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+            // Her rota yıldızından dışarı bir ışık huzmesi fırlar
+            const len = 46 * (1 - (1 - q) ** 3);
+            for (const [x, y] of ATLAS_STARS) {
+                const r = Math.hypot(x, y), ux = x / r, uy = y / r;
+                const ex = x + ux * len, ey = y + uy * len;
+                const g = ctx.createLinearGradient(x, y, ex, ey);
+                g.addColorStop(0, rgba(mix(STARLIGHT, WHITE, 0.5), 0.9 * fin)); g.addColorStop(1, rgba(glowC, 0));
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(x - uy * 2.6, y + ux * 2.6); ctx.lineTo(ex - uy * 0.4, ey + ux * 0.4);
+                ctx.lineTo(ex + uy * 0.4, ey - ux * 0.4); ctx.lineTo(x + uy * 2.6, y - ux * 2.6);
+                ctx.closePath(); ctx.fill();
+            }
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        atlasThrone(ctx, t, accent, full ? '10' : `${lit}/10`, full);
+
+        // Kutup yıldızı: askı halkasının içinde doğar
+        if (full) {
+            ctx.globalCompositeOperation = 'lighter';
+            const p = 0.5 + 0.5 * Math.sin(t * 2.1);
+            bloom(ctx, 0, -121, 7 + 3 * p + 16 * fin, mix(accent, STARLIGHT, 0.5), 0.75 + 0.25 * fin);
+            flare(ctx, 0, -121, 7 + 2 * p + 20 * fin, 0, STARLIGHT, 0.9);
+            if (fin > 0.02) {
+                const lg = ctx.createLinearGradient(-70, 0, 70, 0);
+                lg.addColorStop(0, rgba(glowC, 0)); lg.addColorStop(0.5, rgba(mix(glowC, WHITE, 0.6), 0.8 * fin)); lg.addColorStop(1, rgba(glowC, 0));
+                ctx.fillStyle = lg;
+                ctx.beginPath(); ctx.ellipse(0, -121, 70 * (0.4 + 0.6 * fin), 1.2, 0, 0, TAU); ctx.fill();
+            }
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -121, 1.2, 0, TAU); ctx.fill();
+            for (const p of s.sparks) {
+                const k = clamp(p.life / p.max);
+                if (p.size > 1.2) star(ctx, p.x, p.y, p.size * 2.8 * k, p.life * 3, k);
+                else {
+                    ctx.fillStyle = rgba(mix(p.size > 0.9 ? ROSE : STARLIGHT, WHITE, 0.4 * k), k);
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.5 + 0.5 * k), 0, TAU); ctx.fill();
+                }
+            }
+
+            // Kayan yıldızlar: yalnızca halkanın dışında
+            ctx.save();
+            annulus(ctx, 101, 140); ctx.clip();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.lineCap = 'round';
+            for (const m of s.meteors) {
+                const k = clamp(m.life / m.max), e = Math.sin(Math.PI * k);
+                const tx = m.x - m.vx * 0.12, ty = m.y - m.vy * 0.12;
+                const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
+                g.addColorStop(0, rgba(STARLIGHT, 0.95 * e)); g.addColorStop(1, rgba(glowC, 0));
+                ctx.strokeStyle = g; ctx.lineWidth = 1.1;
+                ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+            }
+            ctx.restore();
+        }
+    },
+};
+
 const FRAMES: Record<PremiumFrameId, FrameDef<any>> = {
     'apex': apex,
     'redline': redline,
@@ -2793,6 +3262,7 @@ const FRAMES: Record<PremiumFrameId, FrameDef<any>> = {
     'storyteller': storyteller,
     'kilometre': kilometre,
     'founder': founder,
+    'atlas': atlas,
 };
 
 // --- RUNTIME: tek bir requestAnimationFrame döngüsü tüm çerçeveleri sürer ---

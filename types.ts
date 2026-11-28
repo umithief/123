@@ -135,6 +135,8 @@ export type ProfileFrameId =
     | 'kilometre'
     // Kurucu çerçevesi: Motonom'a ilk kaydolan 10 kişiye özel, sıra numaralı
     | 'founder'
+    // Rota çerçevesi: 10 rota tamamlayanlara özel
+    | 'atlas'
     // İmza serisi (WebGL shader tabanlı) çerçeveler
     | 'liquid-chrome' | 'iridium' | 'carbon' | 'nitro' | 'burnout' | 'hyperspeed';
 
@@ -158,6 +160,7 @@ export interface User {
   postCount?: number; // Yaptığı paylaşım sayısı
   totalKm?: number; // Katettiği toplam yol (km)
   founderNo?: number; // İlk 10 kayıttan biriyse kayıt sırası (1-10)
+  completedRoutes?: number; // Tamamladığı rota sayısı
 }
 
 export interface OrderItem {

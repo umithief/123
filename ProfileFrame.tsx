@@ -12,7 +12,7 @@ export interface ProfileFrameOption {
     name: string;
     description: string;
     rank: User['rank']; // Çerçevenin kilidinin açıldığı rütbe
-    badge?: 'ULTRA' | 'İMZA' | 'RÜTBE' | 'DAVET' | 'PAYLAŞIM' | 'YOL' | 'KURUCU'; // ULTRA: canvas, İMZA: WebGL shader, RÜTBE: rütbeyle, DAVET: davetle açılan çerçeve
+    badge?: 'ULTRA' | 'İMZA' | 'RÜTBE' | 'DAVET' | 'PAYLAŞIM' | 'YOL' | 'KURUCU' | 'ROTA'; // ULTRA: canvas, İMZA: WebGL shader, RÜTBE: rütbeyle, DAVET: davetle açılan çerçeve
     unlockHint?: string; // Kilitliyken seçicide gösterilen açıklama
     minApex?: number; // Rütbe çerçevesinin açıldığı Apex puanı
 }
@@ -44,6 +44,11 @@ export const isSharingFrameUnlocked = (postCount: number) => postCount >= SHARIN
 export const DISTANCE_FRAME = { id: 'kilometre' as ProfileFrameId, kmRequired: 1000 };
 
 export const isDistanceFrameUnlocked = (totalKm: number) => totalKm >= DISTANCE_FRAME.kmRequired;
+
+// Rota çerçevesi: kullanıcının tamamladığı rota sayısı bu eşiğe ulaşınca açılır
+export const ROUTE_FRAME = { id: 'atlas' as ProfileFrameId, routesRequired: 10 };
+
+export const isRouteFrameUnlocked = (completedRoutes: number) => completedRoutes >= ROUTE_FRAME.routesRequired;
 
 // Kurucu çerçevesi: yalnızca ilk 10 kayıt (founderNo 1-10); yöneticiler de açamaz, numara kişiye özeldir
 export const FOUNDER_FRAME = { id: 'founder' as ProfileFrameId, seats: 10 };
@@ -100,6 +105,10 @@ export const PROFILE_FRAMES: ProfileFrameOption[] = [
         badge: 'YOL', unlockHint: '1000 km yol katedince açılır',
     },
     {
+        id: 'atlas', name: 'Rota Atlası', description: 'Tamamladığın 10 rota gök haritanda bir takımyıldız oldu', rank: 'Scooter Çırağı',
+        badge: 'ROTA', unlockHint: '10 rota tamamlayınca açılır',
+    },
+    {
         id: 'founder', name: 'Kurucu', description: 'Motonom\'a ilk kaydolan 10 kişiden birisin', rank: 'Scooter Çırağı',
         badge: 'KURUCU', unlockHint: 'Motonom\'a ilk kaydolan 10 kişiye özel',
     },
@@ -115,13 +124,15 @@ const isCanvasFrame = (frame: ProfileFrameId): frame is CanvasFrameId =>
 
 const RANK_ORDER: User['rank'][] = ['Scooter Çırağı', 'Viraj Ustası', 'Yol Kaptanı'];
 
-export const isProfileFrameUnlocked = (option: ProfileFrameOption, user: Pick<User, 'rank' | 'isAdmin' | 'invitedCount' | 'postCount' | 'totalKm' | 'founderNo'>) =>
+export const isProfileFrameUnlocked = (option: ProfileFrameOption, user: Pick<User, 'rank' | 'isAdmin' | 'invitedCount' | 'postCount' | 'totalKm' | 'founderNo' | 'completedRoutes'>) =>
     option.id === FOUNDER_FRAME.id ? isFounderFrameUnlocked(user.founderNo) : !!user.isAdmin || (option.id === REFERRAL_FRAME.id
         ? isReferralFrameUnlocked(user.invitedCount ?? 0)
         : option.id === SHARING_FRAME.id
             ? isSharingFrameUnlocked(user.postCount ?? 0)
             : option.id === DISTANCE_FRAME.id
                 ? isDistanceFrameUnlocked(user.totalKm ?? 0)
+            : option.id === ROUTE_FRAME.id
+                ? isRouteFrameUnlocked(user.completedRoutes ?? 0)
             : Math.max(0, RANK_ORDER.indexOf(user.rank)) >= RANK_ORDER.indexOf(option.rank));
 
 // --- GEOMETRY HELPERS ---
@@ -604,6 +615,7 @@ interface ProfileFrameProps {
     posts?: number; // Yol Hikâyecisi: kaç film karesi dolacak (0-10); verilmezse çerçeve tam açılmış çizilir
     km?: number; // Bin Kilometre: katedilen yol; her 100 km bir kilometre taşını yakar, verilmezse çerçeve tam açılmış çizilir
     founderNo?: number; // Kurucu: kayıt sırası (1-10); verilmezse 1 gösterilir
+    routes?: number; // Rota Atlası: tamamlanan rota sayısı (0-10); kaç yıldız yanacak, verilmezse çerçeve tam açılmış çizilir
     size?: number;
     className?: string;
     children: React.ReactNode;
@@ -616,6 +628,7 @@ export const ProfileFrame: React.FC<ProfileFrameProps> = ({
     posts,
     km,
     founderNo,
+    routes,
     size,
     className = '',
     children
@@ -636,7 +649,7 @@ export const ProfileFrame: React.FC<ProfileFrameProps> = ({
             <div className={`mvf-avatar ${framed ? '' : 'mvf-plain'}`} style={{ inset: framed ? '14.5%' : 0 }}>
                 {children}
             </div>
-            {canvasFrame && <FrameCanvas frame={frame} level={frame === 'founder' ? founderNo ?? 1 : invites ?? posts ?? (km === undefined ? undefined : Math.floor(Math.max(0, km) / 100))} />}
+            {canvasFrame && <FrameCanvas frame={frame} level={frame === 'founder' ? founderNo ?? 1 : invites ?? posts ?? routes ?? (km === undefined ? undefined : Math.floor(Math.max(0, km) / 100))} />}
             {Frame && (
                 <svg className="mvf-svg" viewBox="0 0 200 200" aria-hidden="true">
                     <Frame id={id} />
