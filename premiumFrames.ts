@@ -7,13 +7,13 @@ export type PremiumFrameId =
     | 'apex' | 'redline' | 'wind-tunnel' | 'night-road' | 'volt' | 'gold'
     | 'sparks' | 'hud' | 'pulse' | 'kustom' | 'podium' | 'telemetry'
     | 'rank-rookie' | 'rank-street' | 'rank-explorer' | 'rank-commander' | 'rank-master' | 'rank-elite' | 'rank-legend'
-    | 'convoy' | 'storyteller' | 'kilometre' | 'founder' | 'atlas';
+    | 'convoy' | 'storyteller' | 'kilometre' | 'founder' | 'atlas' | 'sovereign';
 
 export const PREMIUM_FRAME_IDS: PremiumFrameId[] = [
     'apex', 'redline', 'wind-tunnel', 'night-road', 'volt', 'gold',
     'sparks', 'hud', 'pulse', 'kustom', 'podium', 'telemetry',
     'rank-rookie', 'rank-street', 'rank-explorer', 'rank-commander', 'rank-master', 'rank-elite', 'rank-legend',
-    'convoy', 'storyteller', 'kilometre', 'founder', 'atlas',
+    'convoy', 'storyteller', 'kilometre', 'founder', 'atlas', 'sovereign',
 ];
 
 export type RGB = [number, number, number];
@@ -3244,6 +3244,680 @@ const atlas: FrameDef<{ cyc: number; sky: SkyStar[]; dust: Dust[]; meteors: Mete
     },
 };
 
+// ============================================================================
+// ŞEHRİN HÜKÜMDARI — Apexboard şehir sıralamasında üst üste 3 kez 1. olanlara özel.
+// Avatar bir "küçük gezegen": etrafında dönen gece şehri (iki katmanlı, paralakslı), çevre yolunda
+// akan trafik. Her şampiyonluk bir projektör ve sur tacının bir kulesini yakar; üçüncüsünde
+// projektörler tacın arkasında buluşur (taç giyme), şehir baştan sona aydınlanır, havai fişekler patlar.
+// ============================================================================
+
+const SOV_TITLES = 3;
+const SOV_STRIKE = [0.35, 1.05, 1.75]; // her şampiyonluğun yandığı an (sn)
+const SOV_CROWN = 2.55; // taç giyme anı
+const SOV_CYCLE = 9.5;
+const SOV_FADE = 0.7; // döngü sonunda projektörler söner, hikâye baştan anlatılır
+const SOV_P: [number, number] = [0, -114]; // projektörlerin buluştuğu nokta: tacın tam arkası
+// Projektörler: sol, sağ, orta = 1., 2., 3. şampiyonluk. [taban açısı, salınım genliği, hızı, fazı, boyu]
+const SOV_BEAMS: [number, number, number, number, number][] = [
+    [-155 * DEG, 26 * DEG, 0.55, 0, 66],
+    [-25 * DEG, 26 * DEG, 0.47, 2, 66],
+    [-90 * DEG, 11 * DEG, 0.8, 1, 52],
+];
+// Taç giyme selamı: [fırlatma anı, açı, patlama yarıçapı]
+const SOV_SALVO: [number, number, number][] = [
+    [SOV_CROWN - 0.32, -148 * DEG, 113],
+    [SOV_CROWN - 0.12, -32 * DEG, 113],
+    [SOV_CROWN + 0.1, -104 * DEG, 117],
+];
+const CITY_R0 = 75; // şehrin zemini (çevre yolunun dış kenarı)
+const WARM: RGB = [255, 206, 128];
+const SOV_GOLD: RGB = [255, 205, 96];
+const BEAM_WHITE: RGB = [255, 236, 196];
+
+const easeOut3 = (k: number) => 1 - (1 - k) ** 3;
+const easeInOut3 = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+const angLerp = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+
+// --- Şehir: bir kez üretilir. Binalar zemine dik durur (küçük gezegen perspektifi) ---
+
+interface CityWin { x: number; y: number; v: number; ph: number; cool: boolean }
+interface CityLayer { path: Path2D; wins: CityWin[]; reds: [number, number][]; clocks: [number, number][] }
+type UV = [number, number];
+
+// Sol yarısı verilen simetrik siluet
+const mirrorUV = (half: UV[]): UV[] => [...half, ...half.slice().reverse().map(([u, v]) => [-u, v] as UV)];
+
+const buildCityLayer = (seed: number, back: boolean): CityLayer => {
+    const rnd = mulberry32(seed);
+    const path = new Path2D();
+    const wins: CityWin[] = [], reds: [number, number][] = [], clocks: [number, number][] = [];
+    let a = 0;
+    for (let n = 0; ; n++) {
+        const kind = back ? 'box'
+            : n === 5 || n === 31 ? 'dome' : n === 14 ? 'clock' : n === 23 ? 'cone'
+                : n % 9 === 2 ? 'spire' : n % 7 === 4 ? 'stepped' : 'box';
+        const w = back ? 3 + rnd() * 4
+            : kind === 'dome' ? 12.6 : kind === 'clock' ? 3.8 : kind === 'cone' ? 5.6
+                : kind === 'spire' ? 3.2 + rnd() * 1.4 : kind === 'stepped' ? 4.2 + rnd() * 1.2 : 2.6 + rnd() * 3;
+        const gap = back ? 0.1 + rnd() * 0.5 : 0.25 + rnd() * 0.8;
+        if (a + (w + gap) / CITY_R0 > TAU - 0.01) break;
+        const c = a + w / 2 / CITY_R0;
+        a += (w + gap) / CITY_R0;
+        const cc = Math.cos(c), sc = Math.sin(c);
+        const P = (u: number, v: number): [number, number] => [(CITY_R0 + v) * cc - u * sc, (CITY_R0 + v) * sc + u * cc];
+        const poly = (pts: UV[], du = 0) => {
+            pts.forEach(([u, v], i) => { const [x, y] = P(u + du, v); if (i) path.lineTo(x, y); else path.moveTo(x, y); });
+            path.closePath();
+        };
+        const grid = (half: number, v1: number, du = 0) => {
+            const cols = Math.max(1, Math.floor((2 * half - 0.8) / 1.2));
+            for (let j = 0; j < cols; j++) {
+                const u = du + (j - (cols - 1) / 2) * 1.2;
+                for (let v = 1.1; v < v1 - 0.9; v += 1.45) {
+                    const [x, y] = P(u, v);
+                    wins.push({ x, y, v, ph: rnd() * 40, cool: rnd() < 0.18 });
+                }
+            }
+        };
+        const B = -1.6; // taban çevre yolunun altına gömülür
+        if (back) {
+            const h = 6 + rnd() * 9;
+            poly([[-w / 2, B], [-w / 2, h], [w / 2, h], [w / 2, B]]);
+            continue;
+        }
+        switch (kind) {
+            case 'dome': {
+                // Cami: kubbe, alem ve şerefeli iki minare
+                const body: UV[] = [[-4.5, B], [-4.5, 4], [-3.4, 4]];
+                for (let i = 0; i <= 12; i++) { const th = Math.PI - (i / 12) * Math.PI; body.push([3.4 * Math.cos(th), 4 + 3.8 * Math.sin(th)]); }
+                body.push([4.5, 4], [4.5, B]);
+                poly(body);
+                poly([[-0.14, 7.6], [-0.14, 9.1], [0.14, 9.1], [0.14, 7.6]]);
+                const minaret = mirrorUV([[-0.45, B], [-0.45, 9.6], [-0.75, 9.6], [-0.75, 10.3], [-0.42, 10.3], [-0.42, 12], [0, 14.3]]);
+                poly(minaret, -5.75); poly(minaret, 5.75);
+                for (const u of [-3, -1.5, 0, 1.5, 3]) { const [x, y] = P(u, 1.7); wins.push({ x, y, v: 1.7, ph: rnd() * 40, cool: false }); }
+                break;
+            }
+            case 'clock': {
+                poly(mirrorUV([[-1.6, B], [-1.6, 12], [-1.9, 12], [-1.9, 12.6], [0, 16.2]]));
+                clocks.push(P(0, 10.2));
+                grid(1.6, 8.6);
+                break;
+            }
+            case 'cone': {
+                // Yuvarlak taş kule ve külahı
+                poly(mirrorUV([[-2.3, B], [-2.3, 9], [-2.8, 9], [-2.8, 9.7], [-2.2, 9.7], [0, 14.8]]));
+                grid(2.3, 8.4);
+                break;
+            }
+            case 'spire': {
+                const h = 10 + rnd() * 2.5;
+                poly(mirrorUV([[-w / 2, B], [-w / 2, h], [-w / 4, h + 2.2], [-0.18, h + 2.2], [-0.18, h + 5.5]]));
+                reds.push(P(0, h + 5.7));
+                grid(w / 2, h);
+                break;
+            }
+            case 'stepped': {
+                const h = 8 + rnd() * 2.5;
+                poly(mirrorUV([[-w / 2, B], [-w / 2, h], [-w * 0.34, h], [-w * 0.34, h + 1.3], [-w * 0.18, h + 1.3],
+                    [-w * 0.18, h + 2.6], [-0.35, h + 2.6], [-0.35, h + 4.6], [0, h + 5.2]]));
+                grid(w / 2, h + 0.5);
+                break;
+            }
+            default: {
+                const h = 3.5 + rnd() ** 1.4 * 8.5;
+                if (h > 8 && rnd() < 0.5) {
+                    const w2 = w * 0.6, h2 = 1.5 + rnd() * 2.5;
+                    poly([[-w / 2, B], [-w / 2, h], [-w2 / 2, h], [-w2 / 2, h + h2], [w2 / 2, h + h2], [w2 / 2, h], [w / 2, h], [w / 2, B]]);
+                } else poly([[-w / 2, B], [-w / 2, h], [w / 2, h], [w / 2, B]]);
+                grid(w / 2, h);
+            }
+        }
+    }
+    return { path, wins, reds, clocks };
+};
+
+// Path2D yalnızca tarayıcıda vardır: şehir ilk çizimde üretilir
+let CITY: { front: CityLayer; back: CityLayer } | null = null;
+const city = () => (CITY ??= { front: buildCityLayer(4021, false), back: buildCityLayer(977, true) });
+
+// Projektör huzmesi: kaynağında dar ve parlak, uzaklaştıkça genişleyip söner
+const searchBeam = (ctx: CanvasRenderingContext2D, ox: number, oy: number, ang: number, len: number, col: RGB, a: number) => {
+    const ca = Math.cos(ang), sa = Math.sin(ang), ex = ox + ca * len, ey = oy + sa * len, nx = -sa, ny = ca;
+    for (const [spread, k] of [[0.1, 0.55], [0.035, 0.85]] as [number, number][]) {
+        const w1 = len * spread, w0 = 0.6;
+        const g = ctx.createLinearGradient(ox, oy, ex, ey);
+        g.addColorStop(0, rgba(mix(col, WHITE, 0.6), a * k));
+        g.addColorStop(0.3, rgba(col, a * k * 0.55));
+        g.addColorStop(1, rgba(col, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(ox + nx * w0, oy + ny * w0); ctx.lineTo(ex + nx * w1, ey + ny * w1);
+        ctx.lineTo(ex - nx * w1, ey - ny * w1); ctx.lineTo(ox - nx * w0, oy - ny * w0);
+        ctx.closePath(); ctx.fill();
+    }
+};
+
+// Sur tacı (corona muralis): Roma'da şehir surlarına ilk çıkana verilen taç. Üç kule = üç şampiyonluk.
+const CROWN_TOWERS: { x0: number; x1: number; top: number; wx: number; wt: number; wb: number; ww: number }[] = [
+    { x0: -20, x1: -11.5, top: -117, wx: -15.75, wt: -114.8, wb: -108.6, ww: 2.6 },
+    { x0: 11.5, x1: 20, top: -117, wx: 15.75, wt: -114.8, wb: -108.6, ww: 2.6 },
+    { x0: -5.5, x1: 5.5, top: -122, wx: 0, wt: -119.4, wb: -110.4, ww: 3.2 },
+];
+const circletMid = (x: number) => -102.1 + 1.6 * (1 - (x / 20) ** 2);
+
+const crownOutline = (ctx: CanvasRenderingContext2D) => {
+    const merlons = (x0: number, x1: number, top: number, n: number, mh: number) => {
+        const seg = (x1 - x0) / (2 * n - 1);
+        for (let i = 0; i < 2 * n - 1; i++) {
+            const y = i % 2 === 0 ? top - mh : top;
+            ctx.lineTo(x0 + i * seg, y); ctx.lineTo(x0 + (i + 1) * seg, y);
+        }
+    };
+    ctx.beginPath();
+    ctx.moveTo(-20, -105);
+    merlons(-20, -11.5, -117, 3, 2);
+    merlons(-11.5, -5.5, -110.2, 2, 1.6);
+    merlons(-5.5, 5.5, -122, 3, 2.1);
+    merlons(5.5, 11.5, -110.2, 2, 1.6);
+    merlons(11.5, 20, -117, 3, 2);
+    ctx.lineTo(20, -105);
+    ctx.quadraticCurveTo(0, -101.8, -20, -105);
+    ctx.closePath();
+};
+
+const circletPath = (ctx: CanvasRenderingContext2D) => {
+    ctx.beginPath();
+    ctx.moveTo(-20.6, -98.6);
+    ctx.quadraticCurveTo(0, -95.4, 20.6, -98.6);
+    ctx.lineTo(20.6, -105.6);
+    ctx.quadraticCurveTo(0, -102.4, -20.6, -105.6);
+    ctx.closePath();
+};
+
+const archWindow = (ctx: CanvasRenderingContext2D, cx: number, top: number, bottom: number, w: number) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, bottom); ctx.lineTo(cx - w / 2, top + w / 2);
+    ctx.arc(cx, top + w / 2, w / 2, Math.PI, 0);
+    ctx.lineTo(cx + w / 2, bottom); ctx.closePath();
+};
+
+const muralCrown = (ctx: CanvasRenderingContext2D, t: number, accent: RGB, glow: number[], label: string | null) => {
+    // Gölge
+    ctx.save(); ctx.translate(0.7, 1.3);
+    crownOutline(ctx); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill();
+    circletPath(ctx); ctx.fill();
+    ctx.restore();
+
+    // Kuleler ve sur: taş örgülü altın
+    const body = ctx.createLinearGradient(0, -124, 0, -102);
+    body.addColorStop(0, '#fff6d2'); body.addColorStop(0.22, '#f3d572'); body.addColorStop(0.55, '#c99a33');
+    body.addColorStop(0.8, '#8c6315'); body.addColorStop(1, '#5e400d');
+    crownOutline(ctx); ctx.fillStyle = body; ctx.fill();
+    ctx.save();
+    crownOutline(ctx); ctx.clip();
+    ctx.strokeStyle = 'rgba(80,48,6,.5)'; ctx.lineWidth = 0.28;
+    ctx.beginPath();
+    for (let row = 0, y = -106.4; y > -124; y -= 2.1, row++) {
+        ctx.moveTo(-21, y); ctx.lineTo(21, y);
+        for (let x = -21 + (row % 2) * 1.3; x < 21; x += 2.6) { ctx.moveTo(x, y); ctx.lineTo(x, y - 2.1); }
+    }
+    ctx.stroke();
+    // Kayan parlama
+    const sx = lerp(-46, 46, (t * 0.3) % 1);
+    const sw = ctx.createLinearGradient(sx - 9, -124, sx + 9, -100);
+    sw.addColorStop(0, 'rgba(255,255,255,0)'); sw.addColorStop(0.5, 'rgba(255,255,255,.5)'); sw.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sw; ctx.fillRect(-21, -125, 42, 22);
+    ctx.restore();
+    crownOutline(ctx);
+    ctx.strokeStyle = 'rgba(58,36,4,.9)'; ctx.lineWidth = 0.55; ctx.lineJoin = 'miter'; ctx.stroke();
+
+    // Kule pencereleri: her şampiyonluk bir pencereyi yakar
+    const lampC = mix(WARM, accent, 0.35);
+    CROWN_TOWERS.forEach((tw, k) => {
+        const g = glow[k];
+        archWindow(ctx, tw.wx, tw.wt, tw.wb, tw.ww);
+        if (g <= 0) {
+            ctx.fillStyle = '#1d1306'; ctx.fill();
+        } else {
+            const wg = ctx.createLinearGradient(0, tw.wt, 0, tw.wb);
+            wg.addColorStop(0, rgba(mix(lampC, WHITE, 0.5 * g), 1)); wg.addColorStop(1, rgba(mix(lampC, [40, 20, 4], 1 - g), 1));
+            ctx.fillStyle = wg; ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(58,36,4,.95)'; ctx.lineWidth = 0.45; ctx.stroke();
+        if (g > 0) {
+            ctx.globalCompositeOperation = 'lighter';
+            bloom(ctx, tw.wx, (tw.wt + tw.wb) / 2, 5 + 7 * g, lampC, 0.25 + 0.5 * g);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+    });
+
+    // Taç bandı: altın, ortada mine kartuş, iki yanda yakut ve inciler
+    const band = ctx.createLinearGradient(-21, 0, 21, 0);
+    band.addColorStop(0, '#6e4c10'); band.addColorStop(0.18, '#e9c766'); band.addColorStop(0.42, '#fff3c4');
+    band.addColorStop(0.6, '#d3a43c'); band.addColorStop(0.85, '#f3d572'); band.addColorStop(1, '#6e4c10');
+    circletPath(ctx); ctx.fillStyle = band; ctx.fill();
+    ctx.strokeStyle = 'rgba(58,36,4,.9)'; ctx.lineWidth = 0.55; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,246,214,.55)'; ctx.lineWidth = 0.3;
+    ctx.beginPath(); ctx.moveTo(-20, -104.7); ctx.quadraticCurveTo(0, -101.6, 20, -104.7); ctx.stroke();
+    for (const x of [-16.6, -5.2, 5.2, 16.6]) {
+        const y = circletMid(x);
+        ctx.fillStyle = '#5e400d'; ctx.beginPath(); ctx.arc(x, y, 1.05, 0, TAU); ctx.fill();
+        const pg = ctx.createRadialGradient(x - 0.35, y - 0.4, 0.1, x, y, 0.95);
+        pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.6, '#eae3d4'); pg.addColorStop(1, '#a89c86');
+        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(x, y, 0.85, 0, TAU); ctx.fill();
+    }
+    const ruby = rgba(mix(accent, WHITE, 0.45), 1), rubyDark = rgba(mix(accent, [0, 0, 0], 0.45), 1);
+    for (const x of [-10.8, 10.8]) gem(ctx, x, circletMid(x), 1.5, 0, ruby, rubyDark, '#f3d572');
+    // Kartuş
+    const cy = -100.6;
+    ctx.fillStyle = '#5e400d'; ctx.beginPath(); ctx.ellipse(0, cy, 4.3, 3.5, 0, 0, TAU); ctx.fill();
+    const cg = ctx.createRadialGradient(-1, cy - 1.2, 0.3, 0, cy, 4);
+    cg.addColorStop(0, rgba(mix(accent, WHITE, 0.25), 1)); cg.addColorStop(1, rgba(mix(accent, [0, 0, 0], 0.55), 1));
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(0, cy, 3.6, 2.9, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#f7dc8a'; ctx.lineWidth = 0.5; ctx.stroke();
+    if (label) {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `700 ${label.length > 1 ? 2.6 : 4.4}px Georgia, "Times New Roman", serif`;
+        ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillText(label, 0.2, cy + 0.45);
+        ctx.fillStyle = '#fff1c2'; ctx.fillText(label, 0, cy + 0.25);
+    } else {
+        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(-1.2, cy - 1, 1.2, 0.6, -0.4, 0, TAU); ctx.fill();
+    }
+};
+
+// Orta kulenin bayrağı: tema renginde, dalgalanan çatal flama
+const crownFlag = (ctx: CanvasRenderingContext2D, t: number, accent: RGB, rush: number) => {
+    ctx.strokeStyle = '#f3d572'; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(0, -124.1); ctx.lineTo(0, -129.3); ctx.stroke();
+    ctx.fillStyle = '#fff1c2'; ctx.beginPath(); ctx.arc(0, -129.4, 0.55, 0, TAU); ctx.fill();
+    const N = 8, L = 7.6, speed = 5 + 5 * rush;
+    const wave = (i: number) => Math.sin(t * speed - i * 0.8) * 0.6 * (i / N);
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) ctx.lineTo(0.3 + (i / N) * L, -128.9 + wave(i));
+    ctx.lineTo(0.3 + L - 1.6, -127.5 + wave(N - 1));
+    for (let i = N; i >= 0; i--) ctx.lineTo(0.3 + (i / N) * L, -126.1 - (i / N) * 0.5 + wave(i));
+    ctx.closePath();
+    const fg = ctx.createLinearGradient(0, -129, 0, -126);
+    fg.addColorStop(0, rgba(mix(accent, WHITE, 0.3), 1)); fg.addColorStop(1, rgba(mix(accent, [0, 0, 0], 0.35), 1));
+    ctx.fillStyle = fg; ctx.fill();
+    ctx.strokeStyle = 'rgba(40,10,10,.6)'; ctx.lineWidth = 0.25; ctx.stroke();
+};
+
+// Alt şerit: şehrin adı (ya da ilerleme), yay boyunca harf harf
+const cityRibbon = (ctx: CanvasRenderingContext2D, accent: RGB, text: string, drawText: boolean) => {
+    const R = 103.7, C = Math.PI / 2;
+    let size = 4.2;
+    const track = 0.5;
+    ctx.font = `800 ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    let widths = [...text].map(ch => ctx.measureText(ch).width);
+    let total = widths.reduce((s, w) => s + w, 0) + track * (widths.length - 1);
+    const maxText = 2 * 0.36 * R;
+    if (total > maxText) {
+        size *= maxText / total;
+        ctx.font = `800 ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+        widths = [...text].map(ch => ctx.measureText(ch).width);
+        total = maxText;
+    }
+    const half = clamp(total / 2 / R + 0.085, 0.2, 0.46);
+    const P = (r: number, a: number): [number, number] => [r * Math.cos(a), r * Math.sin(a)];
+    // Çatal uçlar
+    const dark = rgba(mix(accent, [0, 0, 0], 0.6), 1), mid = rgba(mix(accent, [0, 0, 0], 0.3), 1);
+    for (const side of [-1, 1]) {
+        const a0 = C + side * (half - 0.04), a1 = C + side * (half + 0.13);
+        const [nx, ny] = P(105.3, a1 - side * 0.05);
+        ctx.beginPath();
+        ctx.arc(0, 0, 101.3, a0, a1, side < 0);
+        ctx.lineTo(nx, ny);
+        ctx.arc(0, 0, 109.3, a1, a0, side > 0);
+        ctx.closePath();
+        ctx.fillStyle = dark; ctx.fill();
+        ctx.strokeStyle = 'rgba(243,213,114,.75)'; ctx.lineWidth = 0.4; ctx.stroke();
+        // Kıvrım gölgesi
+        const [fx, fy] = P(99.7, C + side * half), [gx, gy] = P(101.3, C + side * (half - 0.04)), [hx, hy] = P(107.7, C + side * half);
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(gx, gy); ctx.lineTo(hx, hy); ctx.closePath(); ctx.fill();
+    }
+    // Gövde
+    const g = ctx.createRadialGradient(0, 0, 99.6, 0, 0, 107.8);
+    g.addColorStop(0, dark); g.addColorStop(0.45, rgba(mix(accent, [0, 0, 0], 0.12), 1)); g.addColorStop(0.62, mid); g.addColorStop(1, dark);
+    ctx.beginPath();
+    ctx.arc(0, 0, 107.8, C - half, C + half);
+    ctx.arc(0, 0, 99.6, C + half, C - half, true);
+    ctx.closePath();
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = 'rgba(40,24,2,.8)'; ctx.lineWidth = 0.5; ctx.stroke();
+    ctx.strokeStyle = '#f3d572'; ctx.lineWidth = 0.45;
+    for (const r of [100.4, 107]) { ctx.beginPath(); ctx.arc(0, 0, r, C - half + 0.01, C + half - 0.01); ctx.stroke(); }
+    if (!drawText) return;
+    // Harfler: soldan sağa, tepeleri merkeze bakar
+    const textHalf = total / 2 / R;
+    let a = C + textHalf;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    [...text].forEach((ch, i) => {
+        const da = widths[i] / R;
+        const am = a - da / 2;
+        ctx.save();
+        ctx.translate(R * Math.cos(am), R * Math.sin(am)); ctx.rotate(am - Math.PI / 2);
+        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillText(ch, 0.18, 0.3);
+        ctx.fillStyle = '#ffeab0'; ctx.fillText(ch, 0, 0);
+        ctx.restore();
+        a -= da + track / R;
+    });
+    for (const side of [-1, 1]) {
+        const [x, y] = P(R, C + side * (textHalf + 0.045));
+        star(ctx, x, y, 2.2, 0, 1);
+    }
+};
+
+interface Rocket { a: number; r1: number; k: number; dur: number; c: RGB }
+interface FwSpark { x: number; y: number; vx: number; vy: number; life: number; max: number; c: RGB; ph: number }
+interface FwFlash { x: number; y: number; life: number; c: RGB }
+interface SovState { cyc: number; sky: SkyStar[]; dust: Dust[]; rockets: Rocket[]; sparks: FwSpark[]; flashes: FwFlash[]; nextAmb: number }
+
+const sovLit = (level: number) => Math.max(0, Math.min(SOV_TITLES, Math.round(level)));
+const sovCycle = (lit: number) => (lit === SOV_TITLES ? SOV_CYCLE : (lit ? SOV_STRIKE[lit - 1] : 0) + 4.2);
+
+const launchRocket = (s: SovState, a: number, r1: number, rnd: () => number, accent: RGB) => {
+    const c = rnd() < 0.45 ? SOV_GOLD : rnd() < 0.6 ? mix(accent, WHITE, 0.25) : BEAM_WHITE;
+    s.rockets.push({ a, r1, k: 0, dur: 0.42 + rnd() * 0.12, c });
+};
+
+const sovereign: FrameDef<SovState> = {
+    init: ({ rnd }) => ({
+        cyc: 0, rockets: [], sparks: [], flashes: [], nextAmb: 0.8,
+        sky: Array.from({ length: 70 }, () => ({ a: rnd() * TAU, r: 84 + rnd() * 11.5, ph: rnd() * TAU, size: 0.22 + rnd() ** 2 * 0.6 })),
+        dust: Array.from({ length: 30 }, () => ({
+            a: rnd() * TAU, r: 104 + rnd() * 22, w: (0.03 + rnd() * 0.1) * (rnd() < 0.5 ? 1 : -1), ph: rnd() * TAU, size: 0.45 + rnd() * 0.9,
+        })),
+    }),
+    step: (s, { dt, rnd, level, accent }) => {
+        const lit = sovLit(level);
+        const full = lit === SOV_TITLES;
+        const cycle = sovCycle(lit);
+        const prev = s.cyc;
+        s.cyc = (s.cyc + dt) % cycle;
+        const hit = (x: number) => (prev <= s.cyc ? prev < x && x <= s.cyc : x > prev || x <= s.cyc);
+        if (full) {
+            for (const [at, a, r] of SOV_SALVO) if (hit(at)) launchRocket(s, a, r, rnd, accent);
+            // Taç giymeden sonra arada bir şehirden havai fişek yükselir (tacın ve şeridin önüne düşmeyecek açılardan)
+            if (s.cyc > SOV_CROWN + 1.4 && s.cyc < SOV_CYCLE - 1.6 && (s.nextAmb -= dt) <= 0) {
+                s.nextAmb = 1.1 + rnd() * 1.2;
+                const ranges: [number, number][] = [[-172, -120], [-60, -8], [128, 172], [8, 52]];
+                const [lo, hi] = ranges[Math.floor(rnd() * ranges.length)];
+                launchRocket(s, (lo + rnd() * (hi - lo)) * DEG, 108 + rnd() * 10, rnd, accent);
+            }
+        }
+        for (const r of s.rockets) {
+            r.k += dt / r.dur;
+            if (r.k < 1) continue;
+            const x = r.r1 * Math.cos(r.a), y = r.r1 * Math.sin(r.a);
+            s.flashes.push({ x, y, life: 0.5, c: r.c });
+            const n = 46;
+            for (let i = 0; i < n; i++) {
+                const a = (i / n) * TAU + rnd() * 0.16, v = 31 + rnd() * 10, max = 1.1 + rnd() * 0.6;
+                s.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: max, max, c: rnd() < 0.22 ? BEAM_WHITE : r.c, ph: rnd() * TAU });
+            }
+            for (let i = 0; i < 10; i++) {
+                const a = rnd() * TAU, v = 6 + rnd() * 10, max = 0.7 + rnd() * 0.5;
+                s.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: max, max, c: SOV_GOLD, ph: rnd() * TAU });
+            }
+        }
+        s.rockets = s.rockets.filter(r => r.k < 1);
+        for (const p of s.sparks) {
+            p.vx *= 1 - 1.9 * dt; p.vy *= 1 - 1.9 * dt; p.vy += 16 * dt;
+            p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+        }
+        s.sparks = s.sparks.filter(p => p.life > 0);
+        for (const f of s.flashes) f.life -= dt;
+        s.flashes = s.flashes.filter(f => f.life > 0);
+        for (const d of s.dust) d.a += d.w * dt;
+    },
+    draw: (s, { ctx, t, accent, level, data }) => {
+        const lit = sovLit(level);
+        const full = lit === SOV_TITLES;
+        const cycle = sovCycle(lit);
+        const cyc = s.cyc;
+        const { front, back } = city();
+        const rot = t * 0.045;
+        const since = full ? cyc - SOV_CROWN : -1;
+        const glory = since >= 0 ? Math.exp(-since * 0.9) : 0;
+        const conv = full
+            ? easeInOut3(clamp((cyc - SOV_CROWN + 0.3) / 0.6)) * (1 - easeInOut3(clamp((cyc - SOV_CROWN - 1.5) / 1.1)))
+            : 0;
+        const fadeOut = 1 - clamp((cyc - (cycle - SOV_FADE)) / SOV_FADE);
+        const beamC = mix(BEAM_WHITE, accent, 0.18);
+
+        // Projektör ve kule penceresi seviyeleri: her şampiyonluk kendi anında, kısa bir kıvılcım titremesiyle yanar
+        const on = SOV_STRIKE.map((at, k) => {
+            if (k >= lit) return 0;
+            const d = cyc - at;
+            if (d < 0) return 0;
+            let v = clamp(d / 0.1);
+            if (d < 0.32) v *= fhash(Math.floor(d * 36) + k * 17) > 0.3 ? 1 : 0.25;
+            return v * fadeOut;
+        });
+        const towerGlow = SOV_STRIKE.map((at, k) => {
+            if (k >= lit) return 0;
+            const d = cyc - at;
+            const flash = d >= 0 ? Math.exp(-d * 3) : 0;
+            return Math.min(1, 0.35 + 0.5 * (d >= 0 ? fadeOut : 0) + 0.4 * flash + 0.3 * glory);
+        });
+
+        // Dış hale ve altın toz: yalnızca üç şampiyonluk tamamken
+        if (full) {
+            const haloC = mix(SOV_GOLD, accent, 0.35);
+            const h = ctx.createRadialGradient(0, 0, 96, 0, 0, 128);
+            h.addColorStop(0, rgba(haloC, 0.3 + 0.07 * Math.sin(t * 1.3) + 0.4 * glory)); h.addColorStop(1, rgba(haloC, 0));
+            annulus(ctx, 96, 128); ctx.fillStyle = h; ctx.fill();
+            for (const d of s.dust) {
+                const tw = 0.5 + 0.5 * Math.sin(t * 2 + d.ph);
+                const x = d.r * Math.cos(d.a), y = d.r * Math.sin(d.a);
+                if (d.size > 1.15) { star(ctx, x, y, d.size * 3.2 * tw, d.ph, 0.3 + 0.6 * tw); continue; }
+                ctx.fillStyle = rgba(mix(d.ph < 1 ? accent : SOV_GOLD, WHITE, 0.4), 0.2 + 0.7 * tw);
+                ctx.beginPath(); ctx.arc(x, y, d.size * (0.6 + 0.4 * tw), 0, TAU); ctx.fill();
+            }
+        }
+
+        // Gökyüzü: ufukta şehir ışıklarının tema renkli pusu, yukarıda gece laciverti
+        const lift = (full ? 1 : 0.45 + 0.15 * lit) + 0.6 * glory;
+        const horizon = mix([26, 14, 30], mix(accent, [255, 168, 70], 0.45), clamp(0.42 * lift));
+        const sky = ctx.createRadialGradient(0, 0, 73, 0, 0, 96);
+        sky.addColorStop(0, rgba(horizon, 1));
+        sky.addColorStop(0.32, rgba(mix([22, 16, 44], horizon, 0.45), 1));
+        sky.addColorStop(0.66, '#0b1030');
+        sky.addColorStop(1, '#04050d');
+        annulus(ctx, 73, 96.2); ctx.fillStyle = sky; ctx.fill();
+        ctx.save();
+        annulus(ctx, 73, 96.2); ctx.clip();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const st of s.sky) {
+            const tw = 0.5 + 0.5 * Math.sin(t * 1.7 + st.ph * 3);
+            const a = st.a + rot * 0.4;
+            ctx.fillStyle = rgba([226, 232, 255], 0.2 + 0.6 * tw * tw);
+            ctx.beginPath(); ctx.arc(st.r * Math.cos(a), st.r * Math.sin(a), st.size * (0.8 + 0.3 * tw), 0, TAU); ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+
+        // Uzak siluet: daha yavaş döner, derinlik verir
+        ctx.save();
+        ctx.rotate(rot * 0.6);
+        ctx.fillStyle = rgba(mix([30, 36, 72], horizon, 0.25), 0.9);
+        ctx.fill(back.path);
+        ctx.restore();
+
+        // Projektörler: şehrin arkasından yükselir; taç giyerken tacın arkasında buluşur
+        const beams = SOV_BEAMS.map(([base, amp, w, ph, len], k) => {
+            const ox = 80 * Math.cos(base), oy = 80 * Math.sin(base);
+            const sweep = base + amp * Math.sin(t * w + ph);
+            const target = Math.atan2(SOV_P[1] - oy, SOV_P[0] - ox);
+            const dist = Math.hypot(SOV_P[0] - ox, SOV_P[1] - oy) + 3;
+            return { ox, oy, ang: angLerp(sweep, target, conv), len: lerp(len, dist, conv), a: on[k] * (0.85 + 0.15 * Math.sin(t * 7 + k)) };
+        });
+        const drawBeams = () => {
+            ctx.globalCompositeOperation = 'lighter';
+            for (const b of beams) if (b.a > 0.01) searchBeam(ctx, b.ox, b.oy, b.ang, b.len, beamC, b.a * (0.75 + 0.35 * glory));
+            ctx.globalCompositeOperation = 'source-over';
+        };
+        drawBeams();
+
+        // Ön siluet: altın kenarlı binalar, pencereler, uçak ikaz lambaları, saat kulesi
+        ctx.save();
+        ctx.rotate(rot);
+        const bg = ctx.createRadialGradient(0, 0, 74, 0, 0, 93);
+        bg.addColorStop(0, '#05060a'); bg.addColorStop(1, '#171b2a');
+        ctx.fillStyle = bg; ctx.fill(front.path);
+        ctx.strokeStyle = rgba(mix(SOV_GOLD, WHITE, 0.2), 0.5 + 0.3 * glory); ctx.lineWidth = 0.28; ctx.lineJoin = 'miter';
+        ctx.stroke(front.path);
+        const ratio = full ? 0.62 : 0.28 + 0.1 * lit;
+        // Taç giyince ışık dalgası zeminden yukarı tırmanır ve bütün şehir bir süre tamamen yanar
+        const waveV = since >= 0 ? since * 26 : -10;
+        const allOn = glory > 0.3;
+        const warmP = new Path2D(), coolP = new Path2D(), hotP = new Path2D();
+        front.wins.forEach((w, i) => {
+            const lightOn = fhash(i * 3.17 + Math.floor(t * 0.03 + w.ph / 40) * 7.31) < ratio || (allOn && w.v < waveV);
+            if (!lightOn) return;
+            const hot = Math.abs(w.v - waveV) < 1.8;
+            (hot ? hotP : w.cool ? coolP : warmP).rect(w.x - 0.31, w.y - 0.31, 0.62, 0.62);
+        });
+        ctx.fillStyle = rgba(WARM, 0.92); ctx.fill(warmP);
+        ctx.fillStyle = 'rgba(205,226,255,.85)'; ctx.fill(coolP);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = rgba(mix(WARM, WHITE, 0.7), 1); ctx.fill(hotP);
+        for (const [x, y] of front.clocks) bloom(ctx, x, y, 2.6, WARM, 0.6);
+        front.reds.forEach(([x, y], i) => {
+            const blink = ((t * 0.9 + i * 0.37) % 1) < 0.16;
+            if (blink) bloom(ctx, x, y, 2.4, [255, 40, 30], 0.95);
+        });
+        ctx.globalCompositeOperation = 'source-over';
+        for (const [x, y] of front.clocks) {
+            ctx.fillStyle = '#fff2d6'; ctx.beginPath(); ctx.arc(x, y, 0.95, 0, TAU); ctx.fill();
+            ctx.strokeStyle = '#3a2a10'; ctx.lineWidth = 0.18; ctx.stroke();
+        }
+        for (const [x, y] of front.reds) { ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.arc(x, y, 0.32, 0, TAU); ctx.fill(); }
+
+        // Çevre yolu: iki yönlü trafik ışık izleri
+        annulus(ctx, 73, 75.2); ctx.fillStyle = '#08090d'; ctx.fill();
+        ctx.setLineDash([0.5, 1.1]); ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 0.12;
+        ctx.beginPath(); ctx.arc(0, 0, 74.15, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineCap = 'round';
+        ctx.globalCompositeOperation = 'lighter';
+        for (let j = 0; j < 16; j++) {
+            const dir = j % 2 ? 1 : -1, r = dir > 0 ? 73.65 : 74.65;
+            const head = (j / 16) * TAU + fhash(j * 5.3) * 0.3 + dir * t * (0.2 + 0.06 * fhash(j));
+            const col: RGB = dir > 0 ? [255, 246, 226] : [255, 52, 40];
+            for (const [len, lw, a] of [[0.12, 0.9, 0.22], [0.07, 0.34, 0.95]] as [number, number, number][]) {
+                ctx.strokeStyle = rgba(col, a); ctx.lineWidth = lw;
+                ctx.beginPath(); ctx.arc(0, 0, r, Math.min(head, head - dir * len), Math.max(head, head - dir * len)); ctx.stroke();
+            }
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.restore();
+        ctx.restore(); // gökyüzü kırpması
+
+        // Altın iç bilezik ve dış madalya kenarı (tırtıllı)
+        metalBand(ctx, 71.5, 73.2, GOLD_STOPS, -t * 0.3, 3);
+        hairline(ctx, 73.2, 'rgba(60,36,4,.8)', 0.4);
+        ctx.strokeStyle = rgba(mix(accent, WHITE, 0.12), 0.95); ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.arc(0, 0, 95.7, 0, TAU); ctx.stroke();
+        metalBand(ctx, 96.1, 100.6, GOLD_STOPS, t * 0.35, 3);
+        ctx.strokeStyle = 'rgba(80,50,6,.45)'; ctx.lineWidth = 0.3;
+        ctx.beginPath();
+        for (let i = 0; i < 144; i++) {
+            const a = (i / 144) * TAU;
+            ctx.moveTo(96.6 * Math.cos(a), 96.6 * Math.sin(a)); ctx.lineTo(100.1 * Math.cos(a), 100.1 * Math.sin(a));
+        }
+        ctx.stroke();
+        hairline(ctx, 96.1, 'rgba(60,36,4,.85)', 0.5); hairline(ctx, 100.6, 'rgba(60,36,4,.7)', 0.45);
+        hairline(ctx, 98.35, 'rgba(255,244,205,.35)', 0.25);
+        sheen(ctx, 95.5, 100.6, t * 0.7, 0.36 + 0.3 * glory, true);
+        sheen(ctx, 71.5, 73.2, -t * 0.5, 0.3);
+        hairline(ctx, 71.8, 'rgba(0,0,0,.35)', 0.5);
+
+        // Taç giyme: altın şok dalgası
+        if (glory > 0.02) {
+            const q = 1 - glory;
+            const R = 100 + 28 * easeOut3(q);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = rgba(SOV_GOLD, glory * 0.4); ctx.lineWidth = 7 * glory + 1;
+            ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+            ctx.strokeStyle = rgba(mix(SOV_GOLD, WHITE, 0.6), glory); ctx.lineWidth = 1.6 * glory + 0.4;
+            ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        // Projektörlerin halkanın dışındaki kısmı ve tacın arkasındaki buluşma parlaması
+        ctx.save();
+        annulus(ctx, 96.1, 140); ctx.clip();
+        drawBeams();
+        ctx.restore();
+        if (conv > 0.02) {
+            ctx.globalCompositeOperation = 'lighter';
+            const p = conv * (0.9 + 0.1 * Math.sin(t * 9));
+            bloom(ctx, SOV_P[0], SOV_P[1], 12 + 24 * p, mix(beamC, SOV_GOLD, 0.4), 0.85 * p);
+            flare(ctx, SOV_P[0], SOV_P[1], 16 + 26 * p, t * 0.35, BEAM_WHITE, p);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        // Sur tacı: her şampiyonlukta hafif bir yaylanma, taç giyerken daha büyüğü
+        let bump = 1;
+        SOV_STRIKE.forEach((at, k) => {
+            const d = cyc - at;
+            if (k < lit && d >= 0 && d < 1.2) bump += 0.035 * Math.sin(d * 19) * Math.exp(-d * 6);
+        });
+        if (since >= 0 && since < 1.6) bump += 0.07 * Math.sin(since * 16) * Math.exp(-since * 4.5);
+        const label = !showText(ctx) ? null : full ? '1' : `${lit}/3`;
+        ctx.save();
+        ctx.translate(0, -100); ctx.scale(bump, bump); ctx.translate(0, 100);
+        muralCrown(ctx, t, accent, towerGlow, label);
+        if (full) crownFlag(ctx, t, accent, glory);
+        // Kule yandığında pencereden yayılan altın halka
+        ctx.globalCompositeOperation = 'lighter';
+        CROWN_TOWERS.forEach((tw, k) => {
+            const d = cyc - SOV_STRIKE[k];
+            if (k >= lit || d < 0 || d > 0.7) return;
+            const q = d / 0.7;
+            ctx.strokeStyle = rgba(mix(SOV_GOLD, WHITE, 0.5), 1 - q); ctx.lineWidth = 1.2 * (1 - q) + 0.2;
+            ctx.beginPath(); ctx.arc(tw.wx, (tw.wt + tw.wb) / 2, 2 + 13 * easeOut3(q), 0, TAU); ctx.stroke();
+        });
+        if (glory > 0.02) bloom(ctx, 0, -112, 10 + 14 * glory, mix(SOV_GOLD, WHITE, 0.3), 0.55 * glory);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.restore();
+
+        // Şehrin adı (data-label) ya da ilerleme
+        const raw = (data.label || '').trim();
+        const cityName = raw ? raw.toLocaleUpperCase('tr-TR') : 'APEXBOARD';
+        cityRibbon(ctx, accent, full ? cityName : `${cityName} · ${lit}/3`, showText(ctx));
+
+        // Havai fişekler
+        if (s.rockets.length || s.sparks.length || s.flashes.length) {
+            ctx.save();
+            annulus(ctx, 73, 140); ctx.clip();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.lineCap = 'round';
+            for (const r of s.rockets) {
+                const k = easeOut3(clamp(r.k)), rr = lerp(86, r.r1, k), rt = lerp(86, r.r1, easeOut3(clamp(r.k - 0.25)));
+                const ca = Math.cos(r.a), sa = Math.sin(r.a);
+                const g = ctx.createLinearGradient(rt * ca, rt * sa, rr * ca, rr * sa);
+                g.addColorStop(0, rgba(r.c, 0)); g.addColorStop(1, rgba(mix(r.c, WHITE, 0.6), 0.95));
+                ctx.strokeStyle = g; ctx.lineWidth = 0.7;
+                ctx.beginPath(); ctx.moveTo(rt * ca, rt * sa); ctx.lineTo(rr * ca, rr * sa); ctx.stroke();
+                ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rr * ca, rr * sa, 0.55, 0, TAU); ctx.fill();
+            }
+            for (const f of s.flashes) bloom(ctx, f.x, f.y, 8 + 16 * (1 - f.life / 0.5), f.c, f.life / 0.5);
+            for (const p of s.sparks) {
+                const k = clamp(p.life / p.max);
+                let a = k < 0.6 ? k / 0.6 : 1;
+                if (k < 0.35) a *= Math.sin(p.life * 46 + p.ph) > 0 ? 1 : 0.25; // sönerken çıtırdar
+                ctx.strokeStyle = rgba(mix(p.c, WHITE, 0.35 * k), a); ctx.lineWidth = 0.35 + 0.75 * k;
+                ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.1, p.y - p.vy * 0.1); ctx.stroke();
+            }
+            ctx.restore();
+        }
+    },
+};
+
 const FRAMES: Record<PremiumFrameId, FrameDef<any>> = {
     'apex': apex,
     'redline': redline,
@@ -3263,6 +3937,7 @@ const FRAMES: Record<PremiumFrameId, FrameDef<any>> = {
     'kilometre': kilometre,
     'founder': founder,
     'atlas': atlas,
+    'sovereign': sovereign,
 };
 
 // --- RUNTIME: tek bir requestAnimationFrame döngüsü tüm çerçeveleri sürer ---

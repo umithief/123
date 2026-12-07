@@ -137,6 +137,8 @@ export type ProfileFrameId =
     | 'founder'
     // Rota çerçevesi: 10 rota tamamlayanlara özel
     | 'atlas'
+    // Şehir şampiyonu çerçevesi: Apexboard şehir sıralamasında üst üste 3 kez 1. olanlara özel
+    | 'sovereign'
     // İmza serisi (WebGL shader tabanlı) çerçeveler
     | 'liquid-chrome' | 'iridium' | 'carbon' | 'nitro' | 'burnout' | 'hyperspeed';
 
@@ -161,6 +163,8 @@ export interface User {
   totalKm?: number; // Katettiği toplam yol (km)
   founderNo?: number; // İlk 10 kayıttan biriyse kayıt sırası (1-10)
   completedRoutes?: number; // Tamamladığı rota sayısı
+  apexboardStreak?: number; // Apexboard şehir sıralamasında üst üste 1. olma rekoru (en uzun seri)
+  apexboardCity?: string; // Bu seriyi kazandığı şehir (çerçevenin şeridinde yazar)
 }
 
 export interface OrderItem {
