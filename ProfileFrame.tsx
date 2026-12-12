@@ -2,6 +2,7 @@ import React, { useEffect, useId, useInsertionEffect, useRef } from 'react';
 import { ProfileFrameId, User } from '../../types';
 import { mountPremiumFrame, PremiumFrameId, PREMIUM_FRAME_IDS } from './premiumFrames';
 import { mountShaderFrame, ShaderFrameId, SHADER_FRAME_IDS } from './shaderFrames';
+import { mountBlenderFrame, BlenderFrameId, BLENDER_FRAME_IDS } from './blenderFrames';
 
 // Profil fotoğrafı için animasyonlu motosiklet kimlikli dış çerçeveler.
 // Tüm çerçeveler 200x200'lük bir SVG koordinat sisteminde çizilir; avatar ortadaki
@@ -12,7 +13,7 @@ export interface ProfileFrameOption {
     name: string;
     description: string;
     rank: User['rank']; // Çerçevenin kilidinin açıldığı rütbe
-    badge?: 'ULTRA' | 'İMZA' | 'RÜTBE' | 'DAVET' | 'PAYLAŞIM' | 'YOL' | 'KURUCU' | 'ROTA' | 'ŞAMPİYON'; // ULTRA: canvas, İMZA: WebGL shader, RÜTBE: rütbeyle, DAVET: davetle açılan çerçeve
+    badge?: 'ULTRA' | 'İMZA' | 'RÜTBE' | 'DAVET' | 'PAYLAŞIM' | 'YOL' | 'KURUCU' | 'ROTA' | 'ŞAMPİYON' | 'STÜDYO'; // ULTRA: canvas, İMZA: WebGL shader, RÜTBE: rütbeyle, DAVET: davetle açılan çerçeve, STÜDYO: Blender render'ı katmanlı çerçeve
     unlockHint?: string; // Kilitliyken seçicide gösterilen açıklama
     minApex?: number; // Rütbe çerçevesinin açıldığı Apex puanı
 }
@@ -96,6 +97,8 @@ export const PROFILE_FRAMES: ProfileFrameOption[] = [
     { id: 'nitro', name: 'Nitro', description: 'Egzoz jetlerinde mach elmasları ve geri tepme', rank: 'Scooter Çırağı', badge: 'İMZA' },
     { id: 'burnout', name: 'Burnout', description: 'Kızgın lastikten kopan girdap duman ve korlar', rank: 'Scooter Çırağı', badge: 'İMZA' },
     { id: 'hyperspeed', name: 'Hiper Hız', description: 'Dışarı fırlayan ışık çizgileri ve boost şok dalgası', rank: 'Scooter Çırağı', badge: 'İMZA' },
+    { id: 'carbon-ceramic', name: 'Karbon Seramik', description: 'Blender\'da render edilmiş yarış diski: frenlemede kızarır, kıvılcım saçar', rank: 'Scooter Çırağı', badge: 'STÜDYO' },
+    { id: 'gold-chain', name: 'Altın Zincir', description: 'Blender\'da render edilmiş altın baklalı zincir ve iki parçalı dişli', rank: 'Scooter Çırağı', badge: 'STÜDYO' },
     ...RANK_FRAMES.map(f => ({ id: f.id, name: f.rank, description: f.description, rank: 'Scooter Çırağı' as const, badge: 'RÜTBE' as const, minApex: f.minApex })),
     {
         id: 'convoy', name: 'Konvoy Lideri', description: 'Davet ettiğin 10 arkadaşınla konvoyun başındasın', rank: 'Scooter Çırağı',
@@ -123,13 +126,16 @@ export const PROFILE_FRAMES: ProfileFrameOption[] = [
     },
 ];
 
-type CanvasFrameId = PremiumFrameId | ShaderFrameId;
+type CanvasFrameId = PremiumFrameId | ShaderFrameId | BlenderFrameId;
 
 const isShaderFrame = (frame: ProfileFrameId): frame is ShaderFrameId =>
     (SHADER_FRAME_IDS as ProfileFrameId[]).includes(frame);
 
+const isBlenderFrame = (frame: ProfileFrameId): frame is BlenderFrameId =>
+    (BLENDER_FRAME_IDS as ProfileFrameId[]).includes(frame);
+
 const isCanvasFrame = (frame: ProfileFrameId): frame is CanvasFrameId =>
-    isShaderFrame(frame) || (PREMIUM_FRAME_IDS as ProfileFrameId[]).includes(frame);
+    isShaderFrame(frame) || isBlenderFrame(frame) || (PREMIUM_FRAME_IDS as ProfileFrameId[]).includes(frame);
 
 const RANK_ORDER: User['rank'][] = ['Scooter Çırağı', 'Viraj Ustası', 'Yol Kaptanı'];
 
@@ -495,7 +501,9 @@ const FrameCanvas: React.FC<{ frame: CanvasFrameId; level?: number; label?: stri
     const ref = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
         if (!ref.current) return undefined;
-        return isShaderFrame(frame) ? mountShaderFrame(ref.current, frame) : mountPremiumFrame(ref.current, frame);
+        if (isShaderFrame(frame)) return mountShaderFrame(ref.current, frame);
+        if (isBlenderFrame(frame)) return mountBlenderFrame(ref.current, frame);
+        return mountPremiumFrame(ref.current, frame);
     }, [frame]);
     return <canvas ref={ref} className="mvf-canvas" data-level={level} data-label={label} aria-hidden="true" />;
 };

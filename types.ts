@@ -139,6 +139,8 @@ export type ProfileFrameId =
     | 'atlas'
     // Şehir şampiyonu çerçevesi: Apexboard şehir sıralamasında üst üste 3 kez 1. olanlara özel
     | 'sovereign'
+    | 'carbon-ceramic'
+    | 'gold-chain'
     // İmza serisi (WebGL shader tabanlı) çerçeveler
     | 'liquid-chrome' | 'iridium' | 'carbon' | 'nitro' | 'burnout' | 'hyperspeed';
 
