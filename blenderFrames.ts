@@ -1,5 +1,5 @@
 // Blender ile render edilmiş "3D Stüdyo" profil çerçeveleri.
-// Ağır ışık/malzeme işini Blender (Cycles) yapar; çalışma anında yalnızca hazır katmanlar üst üste çizilir:
+// Ağır ışık/malzeme işini Blender yapar (Limited serisi Cycles ile); çalışma anında yalnızca hazır katmanlar üst üste çizilir:
 //   gölge (sabit) → dönen parça (12 açıdan render, aradaki dönüş canlı tamamlanır) → canlı efektler →
 //   tema rengine boyanan parça ('color' karışımı) → boyanmayan üst katman (logo, cıvatalar)
 // Koordinat sistemi premiumFrames.ts ile aynıdır: merkez (0,0), avatar yarıçapı 71, canvas ±130.
