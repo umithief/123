@@ -1,9 +1,9 @@
 // Blender ile render edilmiş "3D Stüdyo" profil çerçeveleri.
-// Ağır ışık/malzeme işini Blender yapar (Limited serisi Cycles ile); çalışma anında yalnızca hazır katmanlar üst üste çizilir:
+// Ağır ışık/malzeme işini Blender (Cycles) yapar; çalışma anında yalnızca hazır katmanlar üst üste çizilir:
 //   gölge (sabit) → dönen parça (12 açıdan render, aradaki dönüş canlı tamamlanır) → canlı efektler →
 //   tema rengine boyanan parça ('color' karışımı) → boyanmayan üst katman (logo, cıvatalar)
 // Koordinat sistemi premiumFrames.ts ile aynıdır: merkez (0,0), avatar yarıçapı 71, canvas ±130.
-// Blender kareleri 512 px'tir ve canvas'ın tamamını (260 birim) kaplar.
+// Blender kareleri 1024 px'tir (Cycles) ve canvas'ın tamamını (260 birim) kaplar.
 
 import { FrameDef, Env, RGB, DEG, clamp, rgba, mix, bloom, star, mountScene } from './premiumFrames';
 
@@ -11,7 +11,7 @@ export type BlenderFrameId = 'carbon-ceramic' | 'gold-chain' | 'diamond-halo' | 
 
 export const BLENDER_FRAME_IDS: BlenderFrameId[] = ['carbon-ceramic', 'gold-chain', 'diamond-halo', 'gold-wings', 'titan-turbine'];
 
-// Sınırlı sayıda kişiye verilen "Limited" serisi (640 px Blender render'ı, numaralı)
+// Sınırlı sayıda kişiye verilen "Limited" serisi (1024 px Blender render'ı, numaralı)
 export const LIMITED_FRAME_IDS: BlenderFrameId[] = ['diamond-halo', 'gold-wings', 'titan-turbine'];
 
 // --- VARLIKLAR ---
@@ -126,7 +126,7 @@ const blit = (ctx: CanvasRenderingContext2D, src: HTMLImageElement | HTMLCanvasE
 };
 
 // @studio-manifest-start (build_studio.py üretir, elle düzenleme)
-const STUDIO: any = {"size": 512, "disc": {"rotor": {"x": 60, "w": 392, "cols": 4, "frames": 12}, "step": 3, "caliper": [338, 310, 114, 126], "caliper_top": [363, 335, 67, 78], "shadow": [53, 56, 419, 418]}, "chain": {"rotor": {"x": 64, "w": 384, "cols": 4, "frames": 12}, "step": 1.5, "shadow": [56, 59, 412, 412]}};
+const STUDIO: any = {"size": 1024, "disc": {"rotor": {"x": 124, "w": 776, "cols": 4, "frames": 12}, "step": 3, "caliper": [678, 622, 224, 247], "caliper_top": [728, 672, 130, 152], "shadow": [105, 111, 841, 838]}, "chain": {"rotor": {"x": 137, "w": 750, "cols": 4, "frames": 12}, "step": 1.5, "shadow": [116, 122, 816, 816]}};
 // @studio-manifest-end
 const STUDIO_N: number = STUDIO.size;
 const PX = 260 / STUDIO_N; // Blender pikseli → çerçeve birimi
