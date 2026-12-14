@@ -13,7 +13,7 @@ export interface ProfileFrameOption {
     name: string;
     description: string;
     rank: User['rank']; // Çerçevenin kilidinin açıldığı rütbe
-    badge?: 'ULTRA' | 'İMZA' | 'RÜTBE' | 'DAVET' | 'PAYLAŞIM' | 'YOL' | 'KURUCU' | 'ROTA' | 'ŞAMPİYON' | 'STÜDYO'; // ULTRA: canvas, İMZA: WebGL shader, RÜTBE: rütbeyle, DAVET: davetle açılan çerçeve, STÜDYO: Blender render'ı katmanlı çerçeve
+    badge?: 'ULTRA' | 'İMZA' | 'RÜTBE' | 'DAVET' | 'PAYLAŞIM' | 'YOL' | 'KURUCU' | 'ROTA' | 'ŞAMPİYON' | 'STÜDYO' | 'LİMİTED'; // ULTRA: canvas, İMZA: WebGL shader, RÜTBE: rütbeyle, DAVET: davetle açılan çerçeve, STÜDYO: Blender render'ı katmanlı çerçeve, LİMİTED: yalnızca verilen kişilere açılan numaralı çerçeve
     unlockHint?: string; // Kilitliyken seçicide gösterilen açıklama
     minApex?: number; // Rütbe çerçevesinin açıldığı Apex puanı
 }
@@ -57,6 +57,15 @@ export const SOVEREIGN_FRAME = { id: 'sovereign' as ProfileFrameId, streakRequir
 export const isSovereignFrameUnlocked = (bestStreak: number) => bestStreak >= SOVEREIGN_FRAME.streakRequired;
 
 // Kurucu çerçevesi: yalnızca ilk 10 kayıt (founderNo 1-10); yöneticiler de açamaz, numara kişiye özeldir
+// Limited serisi: herkese açılmaz; yalnızca user.limitedFrames listesinde kendisine verilmiş (numaralı) kişilere açılır
+export const LIMITED_FRAMES: ProfileFrameId[] = ['diamond-halo', 'gold-wings', 'titan-turbine'];
+
+export const isLimitedFrame = (id: ProfileFrameId) => LIMITED_FRAMES.includes(id);
+
+// Kullanıcının bu Limited çerçevedeki numarası (yoksa undefined)
+export const limitedEditionFor = (id: ProfileFrameId, user: Pick<User, 'limitedFrames'>) =>
+    user.limitedFrames?.find(f => f.id === id)?.edition;
+
 export const FOUNDER_FRAME = { id: 'founder' as ProfileFrameId, seats: 10 };
 
 export const isFounderFrameUnlocked = (founderNo?: number) => !!founderNo && founderNo >= 1 && founderNo <= FOUNDER_FRAME.seats;
@@ -99,6 +108,18 @@ export const PROFILE_FRAMES: ProfileFrameOption[] = [
     { id: 'hyperspeed', name: 'Hiper Hız', description: 'Dışarı fırlayan ışık çizgileri ve boost şok dalgası', rank: 'Scooter Çırağı', badge: 'İMZA' },
     { id: 'carbon-ceramic', name: 'Karbon Seramik', description: 'Blender\'da render edilmiş yarış diski: frenlemede kızarır, kıvılcım saçar', rank: 'Scooter Çırağı', badge: 'STÜDYO' },
     { id: 'gold-chain', name: 'Altın Zincir', description: 'Blender\'da render edilmiş altın baklalı zincir ve iki parçalı dişli', rank: 'Scooter Çırağı', badge: 'STÜDYO' },
+    {
+        id: 'diamond-halo', name: 'Elmas Hale', description: '24 pırlantalı platin eternity bandı ve tema renginde halo soliter', rank: 'Scooter Çırağı',
+        badge: 'LİMİTED', unlockHint: 'Yalnızca Motonom\'un seçtiği sınırlı sayıda kişiye verilir',
+    },
+    {
+        id: 'gold-wings', name: 'Altın Kanatlar', description: 'Üç renk altın tüylü kanatlı amblem, monogramlı arma ve emaye şerit', rank: 'Scooter Çırağı',
+        badge: 'LİMİTED', unlockHint: 'Yalnızca Motonom\'un seçtiği sınırlı sayıda kişiye verilir',
+    },
+    {
+        id: 'titan-turbine', name: 'Titanyum Türbin', description: 'Isıl işlemli titanyum kompresör çarkı, cilalı gövde ve eloksal flanş', rank: 'Scooter Çırağı',
+        badge: 'LİMİTED', unlockHint: 'Yalnızca Motonom\'un seçtiği sınırlı sayıda kişiye verilir',
+    },
     ...RANK_FRAMES.map(f => ({ id: f.id, name: f.rank, description: f.description, rank: 'Scooter Çırağı' as const, badge: 'RÜTBE' as const, minApex: f.minApex })),
     {
         id: 'convoy', name: 'Konvoy Lideri', description: 'Davet ettiğin 10 arkadaşınla konvoyun başındasın', rank: 'Scooter Çırağı',
@@ -139,8 +160,10 @@ const isCanvasFrame = (frame: ProfileFrameId): frame is CanvasFrameId =>
 
 const RANK_ORDER: User['rank'][] = ['Scooter Çırağı', 'Viraj Ustası', 'Yol Kaptanı'];
 
-export const isProfileFrameUnlocked = (option: ProfileFrameOption, user: Pick<User, 'rank' | 'isAdmin' | 'invitedCount' | 'postCount' | 'totalKm' | 'founderNo' | 'completedRoutes' | 'apexboardStreak'>) =>
-    option.id === FOUNDER_FRAME.id ? isFounderFrameUnlocked(user.founderNo) : !!user.isAdmin || (option.id === REFERRAL_FRAME.id
+export const isProfileFrameUnlocked = (option: ProfileFrameOption, user: Pick<User, 'rank' | 'isAdmin' | 'invitedCount' | 'postCount' | 'totalKm' | 'founderNo' | 'completedRoutes' | 'apexboardStreak' | 'limitedFrames'>) =>
+    option.id === FOUNDER_FRAME.id ? isFounderFrameUnlocked(user.founderNo)
+    : isLimitedFrame(option.id) ? limitedEditionFor(option.id, user) !== undefined
+    : !!user.isAdmin || (option.id === REFERRAL_FRAME.id
         ? isReferralFrameUnlocked(user.invitedCount ?? 0)
         : option.id === SHARING_FRAME.id
             ? isSharingFrameUnlocked(user.postCount ?? 0)
@@ -637,6 +660,7 @@ interface ProfileFrameProps {
     routes?: number; // Rota Atlası: tamamlanan rota sayısı (0-10); kaç yıldız yanacak, verilmezse çerçeve tam açılmış çizilir
     streak?: number; // Şehrin Hükümdarı: üst üste 1.lik sayısı (0-3); kaç projektör ve kule yanacak, verilmezse çerçeve tam açılmış çizilir
     city?: string; // Şehrin Hükümdarı: şeritte yazacak şehir adı; verilmezse APEXBOARD yazar
+    edition?: number; // Limited serisi: plakada/üzerinde yazacak numara (Nº 07); verilmezse LIMITED yazar
     size?: number;
     className?: string;
     children: React.ReactNode;
@@ -652,6 +676,7 @@ export const ProfileFrame: React.FC<ProfileFrameProps> = ({
     routes,
     streak,
     city,
+    edition,
     size,
     className = '',
     children
@@ -672,7 +697,7 @@ export const ProfileFrame: React.FC<ProfileFrameProps> = ({
             <div className={`mvf-avatar ${framed ? '' : 'mvf-plain'}`} style={{ inset: framed ? '14.5%' : 0 }}>
                 {children}
             </div>
-            {canvasFrame && <FrameCanvas frame={frame} level={frame === 'founder' ? founderNo ?? 1 : invites ?? posts ?? routes ?? streak ?? (km === undefined ? undefined : Math.floor(Math.max(0, km) / 100))} label={city} />}
+            {canvasFrame && <FrameCanvas frame={frame} level={frame === 'founder' ? founderNo ?? 1 : isLimitedFrame(frame) ? edition : invites ?? posts ?? routes ?? streak ?? (km === undefined ? undefined : Math.floor(Math.max(0, km) / 100))} label={city} />}
             {Frame && (
                 <svg className="mvf-svg" viewBox="0 0 200 200" aria-hidden="true">
                     <Frame id={id} />

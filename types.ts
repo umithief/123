@@ -139,8 +139,13 @@ export type ProfileFrameId =
     | 'atlas'
     // Şehir şampiyonu çerçevesi: Apexboard şehir sıralamasında üst üste 3 kez 1. olanlara özel
     | 'sovereign'
+    // 3D Stüdyo: Blender render'ı katmanlı çerçeveler
     | 'carbon-ceramic'
     | 'gold-chain'
+    // Limited serisi: yalnızca seçilen kişilere verilen, numaralı Blender çerçeveleri
+    | 'diamond-halo'
+    | 'gold-wings'
+    | 'titan-turbine'
     // İmza serisi (WebGL shader tabanlı) çerçeveler
     | 'liquid-chrome' | 'iridium' | 'carbon' | 'nitro' | 'burnout' | 'hyperspeed';
 
@@ -167,6 +172,7 @@ export interface User {
   completedRoutes?: number; // Tamamladığı rota sayısı
   apexboardStreak?: number; // Apexboard şehir sıralamasında üst üste 1. olma rekoru (en uzun seri)
   apexboardCity?: string; // Bu seriyi kazandığı şehir (çerçevenin şeridinde yazar)
+  limitedFrames?: { id: ProfileFrameId; edition: number }[]; // Kendisine verilen Limited çerçeveler ve numaraları
 }
 
 export interface OrderItem {
