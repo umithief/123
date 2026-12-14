@@ -95,8 +95,8 @@ const tinted = (name: AssetName, img: HTMLImageElement, c: RGB): HTMLCanvasEleme
 // Büyük sprite'ı her karede küçültmek yazılımsal çizimde çok pahalıdır.
 const scaledCache = new WeakMap<HTMLImageElement | HTMLCanvasElement, Map<number, HTMLCanvasElement>>();
 const atScale = (src: HTMLImageElement | HTMLCanvasElement, s: number): HTMLImageElement | HTMLCanvasElement => {
-    const q = Math.max(0.05, Math.round(s * 20) / 20);
-    if (q >= 0.95) return src;
+    const q = Math.max(0.05, Math.round(s * 100) / 100);
+    if (q >= 0.995) return src;
     let m = scaledCache.get(src);
     if (!m) { m = new Map(); scaledCache.set(src, m); }
     let c = m.get(q);
@@ -125,18 +125,22 @@ const blit = (ctx: CanvasRenderingContext2D, src: HTMLImageElement | HTMLCanvasE
     ctx.drawImage(img, sx * r, sy * r, sw * r, sh * r, dx, dy, dw, dh);
 };
 
-const PX = 260 / 512; // Blender pikseli → çerçeve birimi
-const toUnits = (x: number, y: number): [number, number] => [(x - 256) * PX, (y - 256) * PX];
+// @studio-manifest-start (build_studio.py üretir, elle düzenleme)
+const STUDIO: any = {"size": 512, "disc": {"rotor": {"x": 60, "w": 392, "cols": 4, "frames": 12}, "step": 3, "caliper": [338, 310, 114, 126], "caliper_top": [363, 335, 67, 78], "shadow": [53, 56, 419, 418]}, "chain": {"rotor": {"x": 64, "w": 384, "cols": 4, "frames": 12}, "step": 1.5, "shadow": [56, 59, 412, 412]}};
+// @studio-manifest-end
+const STUDIO_N: number = STUDIO.size;
+const PX = 260 / STUDIO_N; // Blender pikseli → çerçeve birimi
+const toUnits = (x: number, y: number): [number, number] => [(x - STUDIO_N / 2) * PX, (y - STUDIO_N / 2) * PX];
 
 // --- KARBON SERAMİK ---
 // Karbon seramik yarış diski: hızlanır, kaliper sıkar, disk turuncuya kızarır ve kıvılcım saçar, sonra süzülür.
 
-// build_disc.py çıktısındaki kırpma kutuları (512 px uzayında)
+// build_studio.py çıktısındaki kırpma kutuları (STUDIO.size px uzayında)
 const DISC = {
-    rotor: { x: 60, y: 60, w: 392, cols: 4, frames: 12, step: 3 },
-    caliper: [338, 310, 114, 126],
-    caliperTop: [363, 335, 67, 78],
-    shadow: [53, 56, 419, 418],
+    rotor: { ...STUDIO.disc.rotor, y: STUDIO.disc.rotor.x, step: STUDIO.disc.step } as { x: number; y: number; w: number; cols: number; frames: number; step: number },
+    caliper: STUDIO.disc.caliper as number[],
+    caliperTop: STUDIO.disc.caliper_top as number[],
+    shadow: STUDIO.disc.shadow as number[],
 };
 
 const CAL_ANGLE = 40 * DEG; // kaliperin ekrandaki açısı (saat yönünde, sağdan)
@@ -333,9 +337,9 @@ const carbonCeramic: FrameDef<DiscState> = {
 // Vites geçişleriyle hızlanır; her geçişte altın plakalarda bir parıltı dalgası dolaşır.
 
 const CHAIN = {
-    rotor: { x: 64, y: 64, w: 384, cols: 4, frames: 12, step: 1.5 },
-    shadow: [56, 59, 412, 412],
-    tintR: 160, // sprite pikselinde: dişli merkezinin dış yarıçapı (0.80 BU), bunun içi tema rengine boyanır
+    rotor: { ...STUDIO.chain.rotor, y: STUDIO.chain.rotor.x, step: STUDIO.chain.step } as { x: number; y: number; w: number; cols: number; frames: number; step: number },
+    shadow: STUDIO.chain.shadow as number[],
+    tintR: 0.8125 * STUDIO_N / 2.6, // sprite pikselinde: dişli merkezinin dış yarıçapı (0.81 BU), bunun içi tema rengine boyanır
 };
 
 // Gear schedule: target speed (°/s) and shift moments
@@ -474,14 +478,63 @@ const goldChain: FrameDef<ChainState> = {
 
 // =====================================================================
 // LIMITED SERİSİ — sınırlı sayıda kişiye verilen, numaralı çerçeveler
-// 640 px Blender (Cycles) render'ları; build_lux.py çıktısındaki kutular 640 px uzayındadır.
+// 1024 px Blender (Cycles) render'ları; kutular build_lux.py'nin ürettiği LUX manifestinden gelir (LUX.size px uzayı).
 // =====================================================================
 
 type Box = [number, number, number, number];
 interface Sheet { x: number; w: number; cols: number; frames: number }
 
-const LPX = 260 / 640;
-const lu = (x: number, y: number): [number, number] => [(x - 320) * LPX, (y - 320) * LPX];
+// @lux-manifest-start (build_lux.py üretir, elle düzenleme)
+const LUX: any = {"size": 1024, "diamond": {"band": {"x": 148, "w": 728, "cols": 4, "frames": 12}, "step": 1.25, "static": [121, 53, 782, 872], "sol": [460, 85, 104, 102], "shadow": [101, 39, 848, 939]}, "wings": {"wl": [16, 66, 251, 623], "wr": [758, 65, 250, 624], "center": [187, 0, 650, 915], "enamel": [202, 64, 620, 841], "sweep": {"wl": [16, 66, 251, 623], "wr": [758, 65, 250, 624], "center": [187, 0, 650, 915]}, "shadow_wl": [1, 61, 308, 680], "shadow_wr": [741, 61, 283, 680], "shadow_center": [166, 0, 718, 967]}, "turbine": {"rotor": {"x": 119, "w": 786, "cols": 4, "frames": 12}, "step": 3.3333333333333335, "static": [42, 42, 940, 940], "top": [73, 61, 878, 900], "shadow": [21, 28, 1003, 996]}};
+// @lux-manifest-end
+const LUX_N: number = LUX.size;
+const LPX = 260 / LUX_N;
+const lu = (x: number, y: number): [number, number] => [(x - LUX_N / 2) * LPX, (y - LUX_N / 2) * LPX];
+
+// --- 120 fps için katman önbelleği ---
+// Sabit katmanlar canvas'ın gerçek piksel boyutunda bir kez birleştirilir; her karede yalnızca 1:1 bir kopya çizilir.
+interface LayerCache { key: string; c: HTMLCanvasElement }
+const layerCaches = new WeakMap<object, Map<string, LayerCache>>();
+const cachedLayer = (owner: object, name: string, key: string, ctx: CanvasRenderingContext2D, paint: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement => {
+    let m = layerCaches.get(owner);
+    if (!m) { m = new Map(); layerCaches.set(owner, m); }
+    const t = ctx.getTransform();
+    const full = `${key}|${ctx.canvas.width}x${ctx.canvas.height}|${t.a.toFixed(5)}|${t.e.toFixed(2)}`;
+    let e = m.get(name);
+    if (!e || e.key !== full) {
+        const c = e ? e.c : document.createElement('canvas');
+        c.width = ctx.canvas.width; c.height = ctx.canvas.height;
+        const g = c.getContext('2d')!;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, c.width, c.height);
+        g.setTransform(t);
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        paint(g);
+        e = { key: full, c };
+        m.set(name, e);
+    }
+    return e.c;
+};
+// Önbellek katmanının yalnızca kutusunu (birim uzayında) 1:1 kopyalar; ang verilirse pivot etrafında döndürür
+const drawLayer = (ctx: CanvasRenderingContext2D, c: HTMLCanvasElement, box: number[], pivot?: [number, number], ang = 0) => {
+    const t = ctx.getTransform();
+    const k = Math.hypot(t.a, t.b);
+    const pad = 3;
+    const x0 = Math.max(0, Math.floor(t.e + box[0] * k) - pad), y0 = Math.max(0, Math.floor(t.f + box[1] * k) - pad);
+    const x1 = Math.min(c.width, Math.ceil(t.e + (box[0] + box[2]) * k) + pad), y1 = Math.min(c.height, Math.ceil(t.f + (box[1] + box[3]) * k) + pad);
+    if (x1 <= x0 || y1 <= y0) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (pivot && ang) {
+        const px = t.e + pivot[0] * k, py = t.f + pivot[1] * k;
+        ctx.translate(px, py); ctx.rotate(ang); ctx.translate(-px, -py);
+    }
+    ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    ctx.restore();
+};
+// Piksel kutusunu birim kutusuna çevirir
+const unitBox = (b: number[]): number[] => { const [x, y] = lu(b[0], b[1]); return [x, y, b[2] * LPX, b[3] * LPX]; };
 
 // Kırpılmış katmanı Blender karesindeki yerine çizer
 const drawBox = (ctx: CanvasRenderingContext2D, img: HTMLImageElement | HTMLCanvasElement, b: Box | number[]) => {
@@ -537,29 +590,7 @@ const glint4 = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number, 
     ctx.restore();
 };
 
-// Çerçeve başına ekran dışı tampon (parlama süpürmesi yalnızca nesnenin üstünde kalsın diye)
-const buffers = new WeakMap<object, HTMLCanvasElement>();
-const layerBuffer = (key: object, ctx: CanvasRenderingContext2D): CanvasRenderingContext2D => {
-    let c = buffers.get(key);
-    if (!c) { c = document.createElement('canvas'); buffers.set(key, c); }
-    if (c.width !== ctx.canvas.width || c.height !== ctx.canvas.height) { c.width = ctx.canvas.width; c.height = ctx.canvas.height; }
-    const g = c.getContext('2d')!;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, c.width, c.height);
-    g.setTransform(ctx.getTransform());
-    g.imageSmoothingEnabled = true;
-    g.imageSmoothingQuality = 'low';
-    return g;
-};
-const flushBuffer = (key: object, ctx: CanvasRenderingContext2D) => {
-    const c = buffers.get(key)!;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(c, 0, 0);
-    ctx.restore();
-};
-
-// Diyagonal ışık süpürmesi (yalnızca tampondaki nesnenin üstüne)
+// Diyagonal ışık süpürmesi: 'source-atop' ile yalnızca daha önce çizilmiş nesnenin üstüne düşer
 const sheen = (g: CanvasRenderingContext2D, p: number, a: number, warm = false) => {
     if (p <= 0 || p >= 1 || a <= 0) return;
     const x = -190 + 380 * p;
@@ -607,11 +638,11 @@ const multiplied = (key: string, img: HTMLImageElement, c: RGB, clip?: (g: Canva
 // Taşlarda yıldız ışıltıları ve renkli ateş kıvılcımları, belli aralıklarla tüm mücevherde ışık süpürmesi.
 
 const DH = {
-    band: { x: 90, w: 460, cols: 4, frames: 12 } as Sheet,
-    step: 1.25,
-    static: [74, 32, 492, 547] as Box,
-    sol: [286, 52, 68, 66] as Box,
-    shadow: [62, 24, 532, 588] as Box,
+    band: LUX.diamond.band as Sheet,
+    step: LUX.diamond.step as number,
+    static: LUX.diamond.static as Box,
+    sol: LUX.diamond.sol as Box,
+    shadow: LUX.diamond.shadow as Box,
 };
 const DH_R0 = 80.5;            // band taşlarının yarıçapı (birim)
 const DH_SOL: [number, number] = [0, -95.5];
@@ -694,16 +725,24 @@ const diamondHalo: FrameDef<HaloState> = {
         const band = image('dh_band'), stat = image('dh_static'), sol = image('dh_sol'), shadow = image('dh_shadow');
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'low';
-        if (shadow) drawBox(ctx, shadow, DH.shadow);
+        // Sıra: band + taç → ışık süpürmesi (yalnızca mücevherin üstüne) → gölge altına ('destination-over').
+        // Ekran dışı tampon gerekmez; her karede yalnızca birkaç 1:1 kopya çizilir.
+        if (band) drawTurn(ctx, band, DH.band, DH.step, s.theta, true);
+        if (stat && sol) {
+            const crown = cachedLayer(s, 'crown', accent.join(','), ctx, cg => {
+                drawBox(cg, stat, DH.static);
+                drawBox(cg, solitaireOverlay(stat, sol, accent), DH.sol);
+            });
+            drawLayer(ctx, crown, unitBox(DH.static));
+        } else if (stat) drawBox(ctx, stat, DH.static);
         const sp = (t % DH_SWEEP) / 1.6;
-        const useBuf = sp > 0 && sp < 1;
-        const g = useBuf ? layerBuffer(s, ctx) : ctx;
-        if (band) drawTurn(g, band, DH.band, DH.step, s.theta, true);
-        if (stat) {
-            drawBox(g, stat, DH.static);
-            if (sol) drawBox(g, solitaireOverlay(stat, sol, accent), DH.sol);
+        if (sp > 0 && sp < 1) sheen(ctx, sp, 1);
+        if (shadow) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'destination-over';
+            drawBox(ctx, shadow, DH.shadow);
+            ctx.restore();
         }
-        if (useBuf) { sheen(g, sp, 1); flushBuffer(s, ctx); }
 
         // numara plakası
         if (stat && bigEnough(ctx)) {
@@ -738,13 +777,16 @@ const diamondHalo: FrameDef<HaloState> = {
 // Blender'da 8 konumda render edilmiş ışık kanatların üzerinden geçer, emaye tema renginde, altın tozu süzülür.
 
 const GW = {
-    wl: [14, 43, 153, 384] as Box,
-    wr: [473, 43, 153, 384] as Box,
-    center: [116, 0, 408, 573] as Box,
-    enamel: [125, 39, 390, 528] as Box,
-    shadowWl: [7, 42, 187, 417] as Box,
-    shadowWr: [462, 42, 178, 417] as Box,
-    shadowCenter: [103, 0, 450, 605] as Box,
+    wl: LUX.wings.wl as Box,
+    wr: LUX.wings.wr as Box,
+    center: LUX.wings.center as Box,
+    enamel: LUX.wings.enamel as Box,
+    sweepWl: LUX.wings.sweep.wl as Box,
+    sweepWr: LUX.wings.sweep.wr as Box,
+    sweepCenter: LUX.wings.sweep.center as Box,
+    shadowWl: LUX.wings.shadow_wl as Box,
+    shadowWr: LUX.wings.shadow_wr as Box,
+    shadowCenter: LUX.wings.shadow_center as Box,
     sweeps: 8,
 };
 const GW_PIVOT = 74;     // kanat kökü (birim, merkezden yatay)
@@ -801,23 +843,31 @@ const goldWings: FrameDef<WingState> = {
         const swPos = su < 1 ? su * (GW.sweeps - 1) : -1;
         const swA = su < 1 ? 0.3 * Math.sin(Math.min(1, su) * Math.PI) ** 0.6 : 0;
 
-        const wing = (img: HTMLImageElement | null, sw: HTMLImageElement | null, sh: HTMLImageElement | null, b: Box, sb: Box, side: number) => {
-            ctx.save();
-            ctx.translate(side * GW_PIVOT, 0);
-            ctx.rotate(-side * flap * DEG);
-            ctx.translate(-side * GW_PIVOT, 0);
-            if (sh) drawBox(ctx, sh, sb);
-            if (img) drawBox(ctx, img, b);
-            if (img && sw && swPos >= 0) drawSweep(ctx, sw, b, swPos, swA);
-            ctx.restore();
+        const wing = (img: HTMLImageElement | null, sw: HTMLImageElement | null, sh: HTMLImageElement | null, b: Box, swb: Box, sb: Box, side: number, name: string) => {
+            if (!img || !sh) return;
+            const layer = cachedLayer(s, name, '', ctx, g => { drawBox(g, sh, sb); drawBox(g, img, b); });
+            const ub = unitBox(sb), wb = unitBox(b);
+            const x0 = Math.min(ub[0], wb[0]), y0 = Math.min(ub[1], wb[1]);
+            drawLayer(ctx, layer, [x0, y0, Math.max(ub[0] + ub[2], wb[0] + wb[2]) - x0, Math.max(ub[1] + ub[3], wb[1] + wb[3]) - y0], [side * GW_PIVOT, 0], -side * flap * DEG);
+            if (sw && swPos >= 0) {
+                ctx.save();
+                ctx.translate(side * GW_PIVOT, 0);
+                ctx.rotate(-side * flap * DEG);
+                ctx.translate(-side * GW_PIVOT, 0);
+                drawSweep(ctx, sw, swb, swPos, swA);
+                ctx.restore();
+            }
         };
-        wing(wl, swl, shl, GW.wl, GW.shadowWl, -1);
-        wing(wr, swr, shr, GW.wr, GW.shadowWr, 1);
-        if (shc) drawBox(ctx, shc, GW.shadowCenter);
-        if (ena) drawBox(ctx, multiplied('gw_enamel', ena, accent, undefined, 0.12), GW.enamel);
-        if (cen) {
-            drawBox(ctx, cen, GW.center);
-            if (swc && swPos >= 0) drawSweep(ctx, swc, GW.center, swPos, swA * 0.7);
+        wing(wl, swl, shl, GW.wl, GW.sweepWl, GW.shadowWl, -1, 'wl');
+        wing(wr, swr, shr, GW.wr, GW.sweepWr, GW.shadowWr, 1, 'wr');
+        if (cen && ena && shc) {
+            const center = cachedLayer(s, 'center', accent.join(','), ctx, g => {
+                drawBox(g, shc, GW.shadowCenter);
+                drawBox(g, multiplied('gw_enamel', ena, accent, undefined, 0.12), GW.enamel);
+                drawBox(g, cen, GW.center);
+            });
+            drawLayer(ctx, center, unitBox(GW.shadowCenter));
+            if (swc && swPos >= 0) drawSweep(ctx, swc, GW.sweepCenter, swPos, swA * 0.7);
         }
 
         // altın tozu ve yıldızın parıltısı
@@ -838,11 +888,11 @@ const goldWings: FrameDef<WingState> = {
 // emiş girdabı ve tema renginde basınç halkası parlar; tahliye valfi açılınca buhar püskürür.
 
 const TT = {
-    rotor: { x: 72, w: 496, cols: 4, frames: 16 } as Sheet,
-    step: 2.5,
-    static: [25, 25, 590, 590] as Box,
-    top: [45, 37, 550, 564] as Box,
-    shadow: [12, 17, 628, 623] as Box,
+    rotor: LUX.turbine.rotor as Sheet,
+    step: LUX.turbine.step as number,
+    static: LUX.turbine.static as Box,
+    top: LUX.turbine.top as Box,
+    shadow: LUX.turbine.shadow as Box,
 };
 const TT_CYCLE = 9.5;
 
@@ -880,8 +930,10 @@ const turbine: FrameDef<TurbState> = {
         ctx.imageSmoothingQuality = 'low';
         if (shadow) drawBox(ctx, shadow, TT.shadow);
         const boost = clamp((s.omega - 120) / 1000);
+        // bulanık katmanın cihaz ölçeğindeki kopyasını baştan hazırla (ilk turbo anında takılma olmasın)
+        if (blur) { const m = ctx.getTransform(); atScale(blur, Math.hypot(m.a, m.b) * LPX); }
         if (rot) {
-            const n = s.omega > 160 ? 3 : s.omega > 70 ? 2 : 1;
+            const n = s.omega > 600 ? 1 : s.omega > 160 ? 3 : s.omega > 70 ? 2 : 1;
             const spread = Math.min(TT.step * 1.5, s.omega / 60);
             for (let i = 0; i < n; i++) drawTurn(ctx, rot, TT.rotor, TT.step, s.theta - (n > 1 ? (spread * i) / (n - 1) : 0), n === 1, 1 / (i + 1));
         }
@@ -915,13 +967,17 @@ const turbine: FrameDef<TurbState> = {
         // gövde: eloksal flanş tema renginde
         if (stat) {
             const clip = (g: CanvasRenderingContext2D) => {
-                const cx = 320 - TT.static[0], cy = 320 - TT.static[1];
+                const cx = LUX_N / 2 - TT.static[0], cy = LUX_N / 2 - TT.static[1];
                 g.beginPath();
-                g.arc(cx, cy, 1.195 * 640 / 2.6, 0, Math.PI * 2);
-                g.arc(cx, cy, 1.062 * 640 / 2.6, 0, Math.PI * 2, true);
+                g.arc(cx, cy, 1.195 * LUX_N / 2.6, 0, Math.PI * 2);
+                g.arc(cx, cy, 1.062 * LUX_N / 2.6, 0, Math.PI * 2, true);
                 g.clip('evenodd');
             };
-            drawBox(ctx, multiplied('tt_static', stat, accent, clip, 0.18), TT.static);
+            const body = cachedLayer(s, 'body', accent.join(','), ctx, g => {
+                drawBox(g, multiplied('tt_static', stat, accent, clip, 0.18), TT.static);
+                if (top) drawBox(g, top, TT.top);
+            });
+            drawLayer(ctx, body, unitBox(TT.static));
         }
         // basınç halkası: dudak iç kenarında tema renginde parlama
         const glow = 0.55 * boost + 0.9 * s.flash;
@@ -936,7 +992,6 @@ const turbine: FrameDef<TurbState> = {
             ctx.beginPath(); ctx.arc(0, 0, 104, 0, Math.PI * 2); ctx.arc(0, 0, 93, 0, Math.PI * 2, true); ctx.fill('evenodd');
             ctx.restore();
         }
-        if (top) drawBox(ctx, top, TT.top);
         // tahliye buharı
         if (s.puffs.length) {
             ctx.save();
