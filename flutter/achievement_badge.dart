@@ -10,8 +10,10 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/scheduler.dart';
+
+const Color _pureWhite = Color(0xFFFFFFFF);
 
 enum BadgeTier { locked, elite, mythic }
 
@@ -120,7 +122,7 @@ class _AchievementBadgeState extends State<AchievementBadge> with TickerProvider
     final iconColor = switch (widget.tier) {
       BadgeTier.elite => const Color(0xFFECE4B6),
       BadgeTier.mythic => const Color(0xFFFFA3C0),
-      BadgeTier.locked => Colors.white,
+      BadgeTier.locked => _pureWhite,
     };
     return SizedBox(
       width: s,
@@ -619,7 +621,7 @@ class _BadgePainter extends CustomPainter {
         _dashedPolyline(canvas, flowPts, 2.5, 9, -t * 16, _stroke(_white.a(0.85), 1.6));
         final head = _hexPoint(79.5, p);
         _bloom(canvas, head, 8 + 2 * math.sin(t * 3), col, 0.8);
-        canvas.drawCircle(head, 1.4, Paint()..color = Colors.white);
+        canvas.drawCircle(head, 1.4, Paint()..color = _pureWhite);
       }
     }
 
@@ -681,7 +683,7 @@ class _BadgePainter extends CustomPainter {
           canvas.drawLine(
             tail,
             head,
-            _stroke(Colors.white, 1.2)..shader = LinearGradient(colors: [_white.a(0), _white.a(0.9 * (1 - sh))]).createShader(Rect.fromPoints(tail, head)),
+            _stroke(_pureWhite, 1.2)..shader = LinearGradient(colors: [_white.a(0), _white.a(0.9 * (1 - sh))]).createShader(Rect.fromPoints(tail, head)),
           );
         }
       }
@@ -694,7 +696,7 @@ class _BadgePainter extends CustomPainter {
           canvas.drawLine(
             Offset(x, y),
             Offset(x + len, y),
-            _stroke(Colors.white, 0.6 + p.s * 1.2)
+            _stroke(_pureWhite, 0.6 + p.s * 1.2)
               ..shader = LinearGradient(colors: [c.a(0.75), c.a(0)]).createShader(Rect.fromLTWH(x, y - 1, len, 2)),
           );
         }

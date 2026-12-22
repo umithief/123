@@ -11,8 +11,10 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/scheduler.dart';
+
+const Color _pureWhite = Color(0xFFFFFFFF);
 
 class RankEmblemInfo {
   const RankEmblemInfo(this.tier, this.name, this.minApex);
@@ -490,7 +492,7 @@ class _EmblemPainter extends CustomPainter {
     canvas.drawPath(_path(const [Offset(0, -10), Offset(3.4, 0), Offset(-3.4, 0)]), _fill(accent.mix(_white, 0.2).a(1)));
     canvas.drawPath(_path(const [Offset(0, 10), Offset(3.4, 0), Offset(-3.4, 0)]), _fill(color));
     canvas.restore();
-    canvas.drawCircle(Offset.zero, 1.3, _fill(Colors.white));
+    canvas.drawCircle(Offset.zero, 1.3, _fill(_pureWhite));
   }
 
   void _iconNavigate(Canvas canvas, Color color) {
@@ -516,7 +518,7 @@ class _EmblemPainter extends CustomPainter {
       canvas.drawLine(Offset(8 * math.cos(a), 4 + 8 * math.sin(a)), Offset(10 * math.cos(a), 4 + 10 * math.sin(a)), tick);
     }
     final a = math.pi * 1.1 + needle * math.pi * 0.8;
-    canvas.drawLine(const Offset(0, 4), Offset(11 * math.cos(a), 4 + 11 * math.sin(a)), _stroke(needle > 0.85 ? red : Colors.white, 2.2));
+    canvas.drawLine(const Offset(0, 4), Offset(11 * math.cos(a), 4 + 11 * math.sin(a)), _stroke(needle > 0.85 ? red : _pureWhite, 2.2));
     canvas.drawCircle(const Offset(0, 4), 2.4, _fill(color));
   }
 
@@ -840,7 +842,7 @@ class _EmblemPainter extends CustomPainter {
         canvas.clipPath(Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 33.5)));
         _comet(canvas, 29, t * 1.6, blueHi, 1.6, 2.2);
         canvas.restore();
-        _iconMedal(canvas, Colors.white);
+        _iconMedal(canvas, _pureWhite);
       }
       case 6: {
         _facetBody(canvas, _starPts(8, 70, 46, -math.pi / 2 + math.pi / 8), _gold, light, 0.8);

@@ -59,6 +59,9 @@ float band(float r, float r0, float r1, float px) {
 // İki açı arasındaki en kısa fark
 float angDist(float a, float b) { return abs(mod(a - b + PI, TAU) - PI); }
 
+// pow(x, 2.) eksi x'te tanımsızdır; bazı ekran kartlarında alevleri bozar
+float sq(float x) { return x * x; }
+
 float maxc(vec3 c) { return max(c.r, max(c.g, c.b)); }
 
 float box(float x, float w, float s) { return smoothstep(-w - s, -w + s, x) * (1. - smoothstep(w - s, w + s, x)); }
@@ -146,7 +149,7 @@ vec4 frame(vec2 p, float r, float a, float px) {
     G /= W;
     float pxF = max(length(G) * px, .5);
     float m = smoothstep(-pxF, pxF, F);
-    float shadow = .34 * exp(-pow((r - 100.5) / 4., 2.)) * step(99., r);
+    float shadow = .34 * exp(-sq((r - 100.5) / 4.)) * step(99., r);
     if (m <= 0.) return vec4(0., 0., 0., shadow);
     float h = sqrt(max(F, .4)), e = 1.1;
     float h0 = liquidH(p, t);
@@ -174,7 +177,7 @@ vec3 film(float d, float cosT) {
 
 vec4 frame(vec2 p, float r, float a, float px) {
     float m = band(r, 71.5, 100., px);
-    float shadow = .3 * exp(-pow((r - 100.5) / 3.6, 2.)) * step(99.5, r);
+    float shadow = .3 * exp(-sq((r - 100.5) / 3.6)) * step(99.5, r);
     if (m <= 0.) return vec4(0., 0., 0., shadow);
     float t = u_time;
     vec2 dir = p / r;
@@ -220,7 +223,7 @@ vec4 frame(vec2 p, float r, float a, float px) {
 const CARBON = `
 vec4 frame(vec2 p, float r, float a, float px) {
     float m = band(r, 71.5, 100., px);
-    float shadow = .32 * exp(-pow((r - 100.5) / 3.8, 2.)) * step(99.5, r);
+    float shadow = .32 * exp(-sq((r - 100.5) / 3.8)) * step(99.5, r);
     if (m <= 0.) return vec4(0., 0., 0., shadow);
     float t = u_time;
     vec2 dir = p / r;
@@ -289,7 +292,7 @@ vec4 frame(vec2 p, float r, float a, float px) {
     float t = u_time;
     float cyc = mod(t, 6.);
     float thr = .3 + .7 * smoothstep(.8, 2.1, cyc) * (1. - smoothstep(4.5, 5.1, cyc));
-    float pop = exp(-pow((cyc - 5.25) * 8., 2.));
+    float pop = exp(-sq((cyc - 5.25) * 8.));
     vec2 dir = p / r;
 
     float smokeN = fbm3(vec3(dir * 3., r * .05 - t * .5), 3);
@@ -308,12 +311,12 @@ vec4 frame(vec2 p, float r, float a, float px) {
     float lat = jf * TAU * r / NJ + (turb - .5) * max(q, 0.) * .42;
     float len = (11. + 25. * thr) * (.8 + .4 * jr);
     float width = 3.2 + max(q, 0.) * .13;
-    float body = exp(-pow(lat / width, 2.)) * smoothstep(-1., 1.5, q);
+    float body = exp(-sq(lat / width)) * smoothstep(-1., 1.5, q);
     float temp = body * exp(-max(q, 0.) / len) * (.6 + .8 * turb) * (.65 + .55 * thr);
     vec3 fire = fireRamp(temp * 1.15) * temp * 1.55;
     float haze = exp(-max(q, 0.) / (len * .8)) * smoothstep(-1., 3., q) * turb * (.3 + .3 * thr);
     fire += vec3(.9, .16, .03) * haze * .30;
-    vec3 core = vec3(.22, .48, 1.) * exp(-pow(lat / (width * .6), 2.)) * smoothstep(-1., 1.5, q) * exp(-max(q, 0.) / (5. + 9. * thr)) * (.7 + .9 * thr);
+    vec3 core = vec3(.22, .48, 1.) * exp(-sq(lat / (width * .6))) * smoothstep(-1., 1.5, q) * exp(-max(q, 0.) / (5. + 9. * thr)) * (.7 + .9 * thr);
 
     float spacing = 7. + 2.5 * thr;
     float k = q / spacing;
@@ -673,7 +676,7 @@ export const mountShaderFrame = (canvas: HTMLCanvasElement, id: ShaderFrameId): 
         const r = getRenderer();
         const size = pickSize(canvas, probes >= 4 ? r?.cost[id] : undefined);
         if (!size) return;
-        if (canvas.width !== size) { canvas.width = size; canvas.height = size; }
+        if (canvas.width !== size || canvas.height !== size) { canvas.width = size; canvas.height = size; }
         ctx.clearRect(0, 0, size, size);
         if (r && probes < 4) { if (probes > 0) measure(r, id, size, state); probes++; }
         if (!r || !renderShader(r, id, size, state)) {

@@ -18,7 +18,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -108,7 +108,6 @@ class _AchievementFrameState extends State<AchievementFrame> with SingleTickerPr
   Duration _last = Duration.zero;
   double _dpr = 1;
   bool _reduced = false;
-  bool _onLight = false;
 
   // Ekrandaki sahne ve görselleri; yenisi yüklenene kadar eskisi kalır
   AchievementFrameId? _sceneOf;
@@ -127,7 +126,6 @@ class _AchievementFrameState extends State<AchievementFrame> with SingleTickerPr
     super.didChangeDependencies();
     _dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1;
     _reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    _onLight = Theme.of(context).brightness == Brightness.light;
     _sync();
   }
 
@@ -235,7 +233,7 @@ class _AchievementFrameState extends State<AchievementFrame> with SingleTickerPr
                   child: CustomPaint(
                     isComplex: true,
                     willChange: widget.animate && !_reduced,
-                    painter: _FramePainter(scene: scene, art: art, pen: _pen, dpr: _dpr, onLight: _onLight, repaint: _repaint),
+                    painter: _FramePainter(scene: scene, art: art, pen: _pen, dpr: _dpr, repaint: _repaint),
                   ),
                 ),
               ),
@@ -252,7 +250,6 @@ class _FramePainter extends CustomPainter {
     required this.art,
     required this.pen,
     required this.dpr,
-    required this.onLight,
     required Listenable repaint,
   }) : super(repaint: repaint);
 
@@ -260,18 +257,13 @@ class _FramePainter extends CustomPainter {
   final _Art art;
   final _Pen pen;
   final double dpr;
-  final bool onLight;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (art.disposed || size.isEmpty) return;
     final k = size.width / 260;
-    // Toplamalı ışık açık zeminde beyaza doyar; açık temada çerçeve önce kendi yüzeyinde birleşir, ışıklar renkli kalır
-    if (onLight) {
-      canvas.saveLayer(Offset.zero & size, Paint());
-    } else {
-      canvas.save();
-    }
+    // Çerçeve önce kendi yüzeyinde birleşir: toplamalı ışıklar açık zeminde beyaza doymaz, renkli kalır
+    canvas.saveLayer(Offset.zero & size, Paint());
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(k, k);
     pen.begin(canvas, art, k * dpr);
@@ -281,7 +273,7 @@ class _FramePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FramePainter old) => old.scene != scene || old.art != art || old.dpr != dpr || old.onLight != onLight;
+  bool shouldRepaint(_FramePainter old) => old.scene != scene || old.art != art || old.dpr != dpr;
 }
 
 // =====================================================================

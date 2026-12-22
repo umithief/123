@@ -639,8 +639,6 @@ const sparks: FrameDef<{ th: number; list: Spark[]; acc: number }> = {
         ctx.globalCompositeOperation = 'source-over';
 
         // Diz kaydırağı: cilalı titanyum pabuç
-        ctx.save();
-        ctx.translate(cx, cy); ctx.rotate(s.th + Math.PI / 2);
         const puck = cachedLayer(s, 'puck', accent.join(','), ctx, g => {
             g.setTransform(ctx.canvas.width / 260, 0, 0, ctx.canvas.width / 260, ctx.canvas.width / 2, ctx.canvas.width / 2);
             const body = g.createLinearGradient(0, -4, 0, 4), rim = g.createLinearGradient(0, -4, 0, 4);
@@ -652,6 +650,8 @@ const sparks: FrameDef<{ th: number; list: Spark[]; acc: number }> = {
             g.fillStyle = body; g.beginPath(); g.roundRect(-5.3, -3.1, 10.6, 6.2, 2.8); g.fill();
             g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.roundRect(-4, -2.4, 8, 1.3, 0.65); g.fill();
         });
+        ctx.save();
+        ctx.translate(cx, cy); ctx.rotate(s.th + Math.PI / 2);
         ctx.drawImage(puck, puck.width / 2 - puck.width * (9 / 260), puck.height / 2 - puck.height * (9 / 260), puck.width * (18 / 260), puck.height * (18 / 260), -9, -9, 18, 18);
         ctx.restore();
     },
@@ -2916,7 +2916,7 @@ export const mountScene = <S,>(canvas: HTMLCanvasElement, def: FrameDef<S>, seed
         const size = canvas.clientWidth;
         const px = Math.round(size * dpr);
         if (!px) return;
-        if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
+        if (canvas.width !== px || canvas.height !== px) { canvas.width = px; canvas.height = px; }
         const k = px / 260;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, px, px);
