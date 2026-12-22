@@ -1614,7 +1614,7 @@ const brotherhood: FrameDef<BondState> = {
             ctx.restore();
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            bloom(ctx, KB_HEART[0], KB_HEART[1], 36, [255, 14, 48], 0.1 + 0.2 * b);
+            bloom(ctx, KB_HEART[0], KB_HEART[1], 32, [255, 14, 48], 0.1 + 0.2 * b);
             // vuruşla yayılan kalp halkaları
             ctx.translate(KB_HEART[0], KB_HEART[1]);
             for (const d of [0.12, 0.40]) {
@@ -1712,7 +1712,7 @@ const apexCollector: FrameDef<CrownState> = {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         // yıldızın arkasındaki ışık
-        bloom(ctx, AK_STAR[0], AK_STAR[1], 34 + 16 * s.burst, [255, 206, 90], 0.16 + 0.5 * s.burst);
+        bloom(ctx, AK_STAR[0], AK_STAR[1], 32, [255, 206, 90], 0.16 + 0.6 * s.burst);
         ctx.restore();
         if (rays && ready) {
             const R = A.rays, half = (R.b[2] / 2) * LPX, period = R.frames * R.step, m = ((s.rays % period) + period) % period;
@@ -1763,7 +1763,7 @@ const apexCollector: FrameDef<CrownState> = {
             bloom(ctx, 0, 88, 22, [255, 206, 100], 0.55 * s.burst);
             glint4(ctx, 7.5, 80.6, 7 * s.burst, s.burst, 0.3, [255, 240, 200]);
         }
-        for (const p of s.shards) bloom(ctx, p.x, p.y, p.r * 2.6, p.c, 0.85 * (1 - p.age / p.life));
+        for (const p of s.shards) bloom(ctx, p.x, p.y, p.r * 2.6, p.c, 0.85 * (1 - p.age / p.life) * clamp((126 - Math.max(Math.abs(p.x), Math.abs(p.y))) / 14)); // tuval kenarında yumuşakça söner
         drawGlints(ctx, s.glints);
         ctx.restore();
     },
