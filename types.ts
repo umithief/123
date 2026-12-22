@@ -146,6 +146,11 @@ export type ProfileFrameId =
     | 'diamond-halo'
     | 'gold-wings'
     | 'titan-turbine'
+    // Başarım serisi: Başarım Odası'ndaki bir başarımı kazananlara özel mücevher çerçeveleri (Blender)
+    | 'night-patrol'
+    | 'world-tour'
+    | 'brotherhood'
+    | 'apex-collector'
     // İmza serisi (WebGL shader tabanlı) çerçeveler
     | 'liquid-chrome' | 'iridium' | 'carbon' | 'nitro' | 'burnout' | 'hyperspeed';
 
@@ -172,6 +177,7 @@ export interface User {
   completedRoutes?: number; // Tamamladığı rota sayısı
   apexboardStreak?: number; // Apexboard şehir sıralamasında üst üste 1. olma rekoru (en uzun seri)
   apexboardCity?: string; // Bu seriyi kazandığı şehir (çerçevenin şeridinde yazar)
+  achievements?: string[]; // Başarım Odası'nda kazandığı başarımların adları (ör. 'Gece Devriyesi')
   limitedFrames?: { id: ProfileFrameId; edition: number }[]; // Kendisine verilen Limited çerçeveler ve numaraları
 }
 

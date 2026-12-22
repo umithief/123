@@ -3983,7 +3983,8 @@ export const driveFrame = (canvas: HTMLCanvasElement, hooks: { tick: (dt: number
         ro.observe(canvas);
         return () => ro.disconnect();
     }
-    const inst: Instance = { visible: true, tick: hooks.tick };
+    // Ekranda olduğu bildirilene kadar çizilmez: uzun listelerde açılışta tüm çerçeveler aynı karede çizilip sayfayı kilitlemez
+    const inst: Instance = { visible: false, tick: hooks.tick };
     const io = new IntersectionObserver(entries => { inst.visible = entries[entries.length - 1].isIntersecting; });
     io.observe(canvas);
     instances.add(inst);

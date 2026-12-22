@@ -13,7 +13,7 @@ export interface ProfileFrameOption {
     name: string;
     description: string;
     rank: User['rank']; // Çerçevenin kilidinin açıldığı rütbe
-    badge?: 'ULTRA' | 'İMZA' | 'RÜTBE' | 'DAVET' | 'PAYLAŞIM' | 'YOL' | 'KURUCU' | 'ROTA' | 'ŞAMPİYON' | 'STÜDYO' | 'LİMİTED'; // ULTRA: canvas, İMZA: WebGL shader, RÜTBE: rütbeyle, DAVET: davetle açılan çerçeve, STÜDYO: Blender render'ı katmanlı çerçeve, LİMİTED: yalnızca verilen kişilere açılan numaralı çerçeve
+    badge?: 'ULTRA' | 'İMZA' | 'RÜTBE' | 'DAVET' | 'PAYLAŞIM' | 'YOL' | 'KURUCU' | 'ROTA' | 'ŞAMPİYON' | 'STÜDYO' | 'LİMİTED' | 'BAŞARIM'; // ULTRA: canvas, İMZA: WebGL shader, RÜTBE: rütbeyle, DAVET: davetle açılan çerçeve, STÜDYO: Blender render'ı katmanlı çerçeve, LİMİTED: yalnızca verilen kişilere açılan numaralı çerçeve, BAŞARIM: Başarım Odası'ndaki başarımla açılan çerçeve
     unlockHint?: string; // Kilitliyken seçicide gösterilen açıklama
     minApex?: number; // Rütbe çerçevesinin açıldığı Apex puanı
 }
@@ -65,6 +65,21 @@ export const isLimitedFrame = (id: ProfileFrameId) => LIMITED_FRAMES.includes(id
 // Kullanıcının bu Limited çerçevedeki numarası (yoksa undefined)
 export const limitedEditionFor = (id: ProfileFrameId, user: Pick<User, 'limitedFrames'>) =>
     user.limitedFrames?.find(f => f.id === id)?.edition;
+
+// Başarım serisi: Başarım Odası'nda adı geçen başarım kazanılınca açılır
+export const ACHIEVEMENT_FRAMES: { id: ProfileFrameId; achievement: string; description: string }[] = [
+    { id: 'night-patrol', achievement: 'Gece Devriyesi', description: 'Far gözlü platin baykuş, gece mavisi emaye, pırlanta yıldızlar ve evre değiştiren inci ay' },
+    { id: 'world-tour', achievement: 'Kıtalararası Gezgin', description: 'Dönen altın kıtalı küre, eş yükselti çizgili emaye harita ve dünya turu atan altın motosiklet' },
+    { id: 'brotherhood', achievement: 'Kardeşlik Bağı', description: 'Üç renk altın örgü ve ışıklar buluştukça atan kalp kesim yakut' },
+    { id: 'apex-collector', achievement: 'Apex Koleksiyoneri', description: 'On dört farklı renk ve kesimde taş, inci uçlu taç ve kanarya elmaslı yıldız' },
+];
+
+export const achievementForFrame = (id: ProfileFrameId) => ACHIEVEMENT_FRAMES.find(f => f.id === id)?.achievement;
+
+export const isAchievementFrameUnlocked = (id: ProfileFrameId, achievements: string[] = []) => {
+    const needed = achievementForFrame(id);
+    return !!needed && achievements.includes(needed);
+};
 
 export const FOUNDER_FRAME = { id: 'founder' as ProfileFrameId, seats: 10 };
 
@@ -120,6 +135,10 @@ export const PROFILE_FRAMES: ProfileFrameOption[] = [
         id: 'titan-turbine', name: 'Titanyum Türbin', description: 'Isıl işlemli titanyum kompresör çarkı, cilalı gövde ve eloksal flanş', rank: 'Scooter Çırağı',
         badge: 'LİMİTED', unlockHint: 'Yalnızca Motonom\'un seçtiği sınırlı sayıda kişiye verilir',
     },
+    ...ACHIEVEMENT_FRAMES.map(f => ({
+        id: f.id, name: f.achievement, description: f.description, rank: 'Scooter Çırağı' as const, badge: 'BAŞARIM' as const,
+        unlockHint: `Başarım Odası'nda “${f.achievement}” başarımını kazanınca açılır`,
+    })),
     ...RANK_FRAMES.map(f => ({ id: f.id, name: f.rank, description: f.description, rank: 'Scooter Çırağı' as const, badge: 'RÜTBE' as const, minApex: f.minApex })),
     {
         id: 'convoy', name: 'Konvoy Lideri', description: 'Davet ettiğin 10 arkadaşınla konvoyun başındasın', rank: 'Scooter Çırağı',
@@ -160,10 +179,12 @@ const isCanvasFrame = (frame: ProfileFrameId): frame is CanvasFrameId =>
 
 const RANK_ORDER: User['rank'][] = ['Scooter Çırağı', 'Viraj Ustası', 'Yol Kaptanı'];
 
-export const isProfileFrameUnlocked = (option: ProfileFrameOption, user: Pick<User, 'rank' | 'isAdmin' | 'invitedCount' | 'postCount' | 'totalKm' | 'founderNo' | 'completedRoutes' | 'apexboardStreak' | 'limitedFrames'>) =>
+export const isProfileFrameUnlocked = (option: ProfileFrameOption, user: Pick<User, 'rank' | 'isAdmin' | 'invitedCount' | 'postCount' | 'totalKm' | 'founderNo' | 'completedRoutes' | 'apexboardStreak' | 'limitedFrames' | 'achievements'>) =>
     option.id === FOUNDER_FRAME.id ? isFounderFrameUnlocked(user.founderNo)
     : isLimitedFrame(option.id) ? limitedEditionFor(option.id, user) !== undefined
-    : !!user.isAdmin || (option.id === REFERRAL_FRAME.id
+    : !!user.isAdmin || (achievementForFrame(option.id)
+        ? isAchievementFrameUnlocked(option.id, user.achievements)
+        : option.id === REFERRAL_FRAME.id
         ? isReferralFrameUnlocked(user.invitedCount ?? 0)
         : option.id === SHARING_FRAME.id
             ? isSharingFrameUnlocked(user.postCount ?? 0)

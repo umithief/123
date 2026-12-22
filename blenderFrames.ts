@@ -4,15 +4,21 @@
 //   tema rengine boyanan parça ('color' karışımı) → boyanmayan üst katman (logo, cıvatalar)
 // Koordinat sistemi premiumFrames.ts ile aynıdır: merkez (0,0), avatar yarıçapı 71, canvas ±130.
 // Blender kareleri 1024 px'tir (Cycles) ve canvas'ın tamamını (260 birim) kaplar.
+// Üç seri vardır: 3D Stüdyo (herkese açık), Limited (kişiye verilen, numaralı) ve Başarım (Başarım Odası'ndaki başarımla açılan).
 
 import { FrameDef, Env, RGB, DEG, clamp, rgba, mix, bloom, star, mountScene } from './premiumFrames';
 
-export type BlenderFrameId = 'carbon-ceramic' | 'gold-chain' | 'diamond-halo' | 'gold-wings' | 'titan-turbine';
+export type BlenderFrameId = 'carbon-ceramic' | 'gold-chain' | 'diamond-halo' | 'gold-wings' | 'titan-turbine'
+    | 'night-patrol' | 'world-tour' | 'brotherhood' | 'apex-collector';
 
-export const BLENDER_FRAME_IDS: BlenderFrameId[] = ['carbon-ceramic', 'gold-chain', 'diamond-halo', 'gold-wings', 'titan-turbine'];
+export const BLENDER_FRAME_IDS: BlenderFrameId[] = ['carbon-ceramic', 'gold-chain', 'diamond-halo', 'gold-wings', 'titan-turbine',
+    'night-patrol', 'world-tour', 'brotherhood', 'apex-collector'];
 
 // Sınırlı sayıda kişiye verilen "Limited" serisi (1024 px Blender render'ı, numaralı)
 export const LIMITED_FRAME_IDS: BlenderFrameId[] = ['diamond-halo', 'gold-wings', 'titan-turbine'];
+
+// Başarım Odası'ndaki başarımları temsil eden mücevher serisi
+export const ACHIEVEMENT_FRAME_IDS: BlenderFrameId[] = ['night-patrol', 'world-tour', 'brotherhood', 'apex-collector'];
 
 // --- VARLIKLAR ---
 
@@ -42,6 +48,34 @@ const ASSET_FILES = {
     'tt_static': 'tt_static.webp',
     'tt_top': 'tt_top.webp',
     'tt_shadow': 'tt_shadow.webp',
+    'nb_ring': 'nb_ring.webp',
+    'nb_owl': 'nb_owl.webp',
+    'nb_lid': 'nb_lid.webp',
+    'nb_moon': 'nb_moon.webp',
+    'nb_shadow': 'nb_shadow.webp',
+    'nb_sweep': 'nb_sweep.webp',
+    'wt_ring': 'wt_ring.webp',
+    'wt_mount': 'wt_mount.webp',
+    'wt_ecl': 'wt_ecl.webp',
+    'wt_needle': 'wt_needle.webp',
+    'wt_shadow': 'wt_shadow.webp',
+    'wt_sweep': 'wt_sweep.webp',
+    'wt_globe': 'wt_globe.webp',
+    'wt_land': 'wt_land.webp',
+    'wt_bike': 'wt_bike.webp',
+    'kb_ring': 'kb_ring.webp',
+    'kb_top': 'kb_top.webp',
+    'kb_heart': 'kb_heart.webp',
+    'kb_shadow': 'kb_shadow.webp',
+    'kb_rotor': 'kb_rotor.webp',
+    'ak_ring0': 'ak_ring0.webp',
+    'ak_ring1': 'ak_ring1.webp',
+    'ak_ring2': 'ak_ring2.webp',
+    'ak_ring3': 'ak_ring3.webp',
+    'ak_ring4': 'ak_ring4.webp',
+    'ak_star': 'ak_star.webp',
+    'ak_rays': 'ak_rays.webp',
+    'ak_shadow': 'ak_shadow.webp',
 } as const;
 
 type AssetName = keyof typeof ASSET_FILES;
@@ -57,6 +91,9 @@ const assetUrl = (name: AssetName): string => {
     return new URL(`./frames3d/${ASSET_FILES[name]}`, import.meta.url).href;
 };
 
+// Pikselleri okunan katmanlar (dönen küre); başka bir alan adından sunuluyorsa CORS izni gerekir
+const PIXEL_ASSETS = new Set<AssetName>(['wt_globe', 'wt_land']);
+
 const images = new Map<AssetName, HTMLImageElement | null>();
 
 // Görseli bir kez yükler; hazır değilse null döner (çerçeve yüklenince kendiliğinden belirir)
@@ -65,7 +102,10 @@ const image = (name: AssetName): HTMLImageElement | null => {
     images.set(name, null);
     const img = new Image();
     img.decoding = 'async';
-    img.onload = () => images.set(name, img);
+    if (PIXEL_ASSETS.has(name)) img.crossOrigin = 'anonymous';
+    // önce arka planda çözülür; ilk çizimde kare kaçmaz
+    const ready = () => { images.set(name, img); };
+    img.onload = () => { if (img.decode) img.decode().then(ready, ready); else ready(); };
     img.src = assetUrl(name);
     return null;
 };
@@ -1017,12 +1057,728 @@ const turbine: FrameDef<TurbState> = {
     },
 };
 
+// =====================================================================
+// BAŞARIM SERİSİ — Başarım Odası'ndaki dört başarımın mücevher çerçeveleri
+// Gece Devriyesi · Kıtalararası Gezgin · Kardeşlik Bağı · Apex Koleksiyoneri
+// 1024 px Blender (Cycles) render'ları; kutular build_ach.py'nin ürettiği ACH manifestinden gelir.
+// =====================================================================
+
+// @ach-manifest-start (build_ach.py üretir, elle düzenleme)
+const ACH: any = {"size": 1024, "night": {"ring": [101.0, 101.0, 822.0, 822.0], "owl": [148.0, 18.0, 728.0, 323.0], "lid": [429.0, 99.0, 168.0, 66.0], "moon": [468.5, 816.5, 88.0, 88.0], "shadow": [0, 0, 1024, 1024], "sweep": {"b": [104, 20, 816, 904], "w": 408, "h": 452, "n": 8}, "stars": [[-85.5, -26.4, 9], [35.5, -81.5, 15], [-64.2, 55.9, 9], [-27.7, -79.4, 15], [-59.6, 67.2, 9], [88.3, 19.9, 12], [-53.0, 73.0, 12], [76.9, -32.2, 7], [-74.5, 53.9, 9], [-86.3, -33.8, 12], [8.9, -85.9, 6], [-46.1, 75.2, 9], [-74.4, -49.4, 6], [-22.7, 83.6, 7], [-83.1, 6.7, 12], [8.9, 87.1, 9], [-71.1, -61.5, 15], [85.4, -0.3, 6], [-92.6, -17.7, 9], [-78.4, -43.2, 7], [15.3, 84.7, 6], [24.8, 81.4, 12], [65.3, -58.7, 7], [92.9, -0.3, 12], [-31.1, -87.8, 7], [-52.9, 65.5, 7], [19.7, -83.7, 12], [-41.1, -76.0, 6], [-89.1, -9.1, 9], [35.5, 78.2, 7], [49.1, -75.7, 12], [30.9, -88.7, 9], [83.6, 12.1, 9], [-86.4, 33.8, 12]]}, "world": {"ring": [102.0, 102.0, 820.0, 820.0], "mount": [336.0, 4.0, 352.0, 242.0], "ecl": [438.0, 51.0, 148.0, 154.0], "needle": [505.0, 820.5, 14.0, 67.0], "shadow": [0, 0, 1024, 1024], "sweep": {"b": [104, 4, 816, 916], "w": 408, "h": 458, "n": 8}, "globe": [443.5, 60.5, 138.0, 137.5], "bike": {"w": 149, "cols": 6, "frames": 24}}, "bond": {"ring": [105.0, 105.0, 815.0, 814.0], "top": [101.0, 45.0, 822.0, 846.0], "heart": [453.0, 75.0, 117.5, 106.5], "shadow": [0, 0, 1024, 1024], "rotor": {"x": 133, "w": 758, "cols": 4, "frames": 12}}, "crown": {"ring": [47, 81, 930, 862], "states": 5, "star": {"b": [441, 57, 141, 141]}, "rays": {"b": [386, 2, 253, 253], "cols": 4, "frames": 12, "step": 3.75}, "shadow": [0, 0, 1024, 1024]}};
+// @ach-manifest-end
+
+// Kendi çözünürlüğünde saklanan katmanı Blender karesindeki kutusuna çizer (kutu 1024 uzayında)
+const drawFit = (ctx: CanvasRenderingContext2D, img: HTMLImageElement, b: number[]) => {
+    const [ux, uy] = lu(b[0], b[1]);
+    blit(ctx, img, 0, 0, img.naturalWidth, img.naturalHeight, ux, uy, b[2] * LPX, b[3] * LPX);
+};
+
+interface SweepSheet { b: number[]; w: number; h: number; n: number }
+// Blender'da n konumda render edilmiş ışık geçişi (4 sütunlu tablo, eklemeli); pos 0..n-1
+const drawLightPass = (ctx: CanvasRenderingContext2D, img: HTMLImageElement, S: SweepSheet, pos: number, a: number) => {
+    if (a <= 0.01) return;
+    const [ux, uy] = lu(S.b[0], S.b[1]);
+    const k = Math.floor(pos), f = pos - k;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [i, al] of [[k, a * (1 - f)], [k + 1, a * f]]) {
+        if (al <= 0.01 || i < 0 || i >= S.n) continue;
+        ctx.globalAlpha = al;
+        blit(ctx, img, (i % 4) * S.w, Math.floor(i / 4) * S.h, S.w, S.h, ux, uy, S.b[2] * LPX, S.b[3] * LPX);
+    }
+    ctx.restore();
+};
+// every saniyede bir, dur saniye süren ışık geçişi; kenarlarda yumuşak
+const lightPass = (ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, S: SweepSheet, t: number, every: number, dur: number, a: number) => {
+    const u = (t % every) / dur;
+    if (img && u < 1) drawLightPass(ctx, img, S, u * (S.n - 1), a * Math.sin(u * Math.PI) ** 0.6);
+};
+
+const ease = (k: number) => k * k * (3 - 2 * k);
+const polar = (deg: number, r: number): [number, number] => [r * Math.cos(deg * DEG), -r * Math.sin(deg * DEG)];
+
+interface JewelGlint { x: number; y: number; age: number; life: number; size: number; rot: number; c: RGB }
+const ageGlints = (list: JewelGlint[], dt: number, max = 26) => {
+    for (const g of list) g.age += dt;
+    const out = list.filter(g => g.age < g.life);
+    return out.length > max ? out.slice(out.length - max) : out;
+};
+const drawGlints = (ctx: CanvasRenderingContext2D, list: JewelGlint[]) => {
+    for (const g of list) {
+        const k = Math.sin((g.age / g.life) * Math.PI);
+        glint4(ctx, g.x, g.y, g.size * (0.6 + 0.4 * k), k, g.rot + g.age * 0.6, g.c);
+    }
+};
+
+// ---------------- GECE DEVRİYESİ ----------------
+// Platin ve gece mavisi emaye tüylü baykuş halkayı kanatlarıyla sarar. Far gözleri sırayla iki yanı tarar,
+// tarama ışığı geçtiği yerde pırlanta yıldızları yakar; inci ay kadranda evre değiştirerek döner.
+
+const NB_EYES: [number, number][] = [[-12.8, -96.5], [12.8, -96.5]];
+const NB_EYE_R = 8.6;
+const NB_LAP = 38;      // ayın bir turu (s)
+const NB_SCAN = 7.2;    // iki yönlü tarama (s)
+
+interface Meteor { a: number; dir: number; r: number; age: number; life: number }
+interface NightState { glints: JewelGlint[]; next: number; meteors: Meteor[]; meteorIn: number; blink: number; blinkIn: number; lit: number[] }
+
+// Halkanın üzerine düşen far huzmesi: tepede çizilir, çizimde döndürülür
+const paintBeam = (g: CanvasRenderingContext2D) => {
+    g.save();
+    g.beginPath(); g.arc(0, 0, 97, 0, Math.PI * 2); g.arc(0, 0, 80.5, 0, Math.PI * 2, true); g.clip('evenodd');
+    for (let i = -14; i <= 14; i++) {
+        const a = (-90 + i * 1.5) * DEG, k = Math.exp(-((i / 6) ** 2));
+        const x = Math.cos(a) * 88.5, y = Math.sin(a) * 88.5;
+        const gr = g.createRadialGradient(x, y, 0, x, y, 11);
+        gr.addColorStop(0, `rgba(255,226,170,${0.13 * k})`);
+        gr.addColorStop(1, 'rgba(255,200,120,0)');
+        g.globalCompositeOperation = 'lighter';
+        g.fillStyle = gr;
+        g.fillRect(x - 11, y - 11, 22, 22);
+    }
+    g.restore();
+};
+
+const nightPatrol: FrameDef<NightState> = {
+    init: () => ({ glints: [], next: 0.3, meteors: [], meteorIn: 2.4, blink: 9, blinkIn: 3.2, lit: [] }),
+    step: (s, { t, dt, rnd }) => {
+        const stars: number[][] = ACH.night?.stars ?? [];
+        // tarama ışığının geçtiği yıldızlar parlar, sonra söner
+        const scan = nightScan(t);
+        for (let i = 0; i < stars.length; i++) {
+            const a = Math.atan2(stars[i][1], stars[i][0]) / DEG + 90;
+            const d = Math.abs(((a - scan + 540) % 360) - 180), e = Math.abs(((a + scan + 540) % 360) - 180);
+            const hit = Math.exp(-((Math.min(d, e) / 9) ** 2));
+            s.lit[i] = Math.max(hit, (s.lit[i] ?? 0) * Math.exp(-dt / 0.55));
+        }
+        s.next -= dt;
+        if (s.next <= 0) {
+            s.next = 0.22 + rnd() * 0.4;
+            const r = rnd();
+            const [x, y] = r < 0.6 ? polar(rnd() * 360, 75.7) : [(rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 22), -100 - rnd() * 18];
+            s.glints.push({ x, y, age: 0, life: 0.5 + rnd() * 0.4, size: 3 + rnd() * 3, rot: rnd(), c: [225, 238, 255] });
+        }
+        s.glints = ageGlints(s.glints, dt);
+        s.meteorIn -= dt;
+        if (s.meteorIn <= 0) {
+            s.meteorIn = 3.8 + rnd() * 3.5;
+            const dir = rnd() < 0.5 ? -1 : 1;
+            s.meteors.push({ a: 90 + dir * (52 + rnd() * 40), dir, r: 84 + rnd() * 9, age: 0, life: 0.9 + rnd() * 0.3 });
+        }
+        for (const m of s.meteors) m.age += dt;
+        s.meteors = s.meteors.filter(m => m.age < m.life);
+        s.blink += dt; s.blinkIn -= dt;
+        if (s.blinkIn <= 0) { s.blink = 0; s.blinkIn = rnd() < 0.25 ? 0.34 : 3 + rnd() * 3.6; }
+    },
+    draw: (s, env) => {
+        const { ctx, t } = env;
+        const A = ACH.night;
+        const ring = image('nb_ring'), owl = image('nb_owl'), lid = image('nb_lid'), moon = image('nb_moon'), shadow = image('nb_shadow'), sweep = image('nb_sweep');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'low';
+        if (ring && shadow) drawLayer(ctx, cachedLayer(s, 'ring', '', ctx, g => { drawFit(g, shadow, A.shadow); drawFit(g, ring, A.ring); }), unitBox(A.shadow));
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        // far huzmesi iki yana ayrılıp altta buluşur
+        const scan = nightScan(t), power = nightPower(t);
+        if (ring && power > 0.02) {
+            const beam = cachedLayer(s, 'beam', '', ctx, paintBeam);
+            ctx.globalAlpha = power;
+            drawLayer(ctx, beam, [-34, -101, 68, 34], [0, 0], scan * DEG);
+            drawLayer(ctx, beam, [-34, -101, 68, 34], [0, 0], -scan * DEG);
+            ctx.globalAlpha = 1;
+        }
+        const stars: number[][] = A.stars;
+        for (let i = 0; i < stars.length; i++) {
+            const [x, y, r] = stars[i];
+            const tw = 0.22 + 0.22 * Math.sin(t * (1.1 + (i % 5) * 0.37) + i * 2.1);
+            const k = clamp(tw + (s.lit[i] ?? 0) * 0.95);
+            if (k > 0.05) glint4(ctx, x, y, r * (0.16 + 0.22 * k), k, 0, [205, 226, 255]);
+        }
+        // kayan yıldız
+        ctx.lineCap = 'round';
+        for (const m of s.meteors) {
+            const p = m.age / m.life, head = m.a + m.dir * 46 * p, al = Math.sin(p * Math.PI);
+            for (let j = 0; j < 9; j++) {
+                const a0 = head - m.dir * j * 2.1, k = 1 - j / 9;
+                ctx.strokeStyle = `rgba(214,232,255,${0.75 * al * k * k})`;
+                ctx.lineWidth = 0.4 + 1.3 * k;
+                ctx.beginPath(); ctx.arc(0, 0, m.r, -a0 * DEG, -(a0 - m.dir * 2.1) * DEG, m.dir > 0); ctx.stroke();
+            }
+            const [hx, hy] = polar(head, m.r);
+            bloom(ctx, hx, hy, 5, [200, 225, 255], 0.85 * al);
+        }
+        ctx.restore();
+
+        // ay: kadranın üzerinde saat yönünde ilerler, evresi konumuna göre değişir
+        if (moon) {
+            const lap = (t / NB_LAP) % 1, ma = -90 - 360 * lap;
+            const [mx, my] = polar(ma, 88.5), R = 10.8;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const halo = ctx.createRadialGradient(mx, my, R * 0.7, mx, my, 25);
+            halo.addColorStop(0, 'rgba(255,238,200,0.62)'); halo.addColorStop(0.35, 'rgba(190,212,255,0.22)'); halo.addColorStop(1, 'rgba(150,180,255,0)');
+            ctx.fillStyle = halo; ctx.fillRect(mx - 25, my - 25, 50, 50);
+            ctx.restore();
+            const w = A.moon[2] * LPX, h = A.moon[3] * LPX;
+            blit(ctx, moon, 0, 0, moon.naturalWidth, moon.naturalHeight, mx - w / 2, my - h / 2, w, h);
+            // evre gölgesi: dolunay altta, tepeye doğru hilal
+            const ph = 0.5 - 0.5 * Math.cos(lap * Math.PI * 2), side = lap < 0.5 ? 1 : -1;
+            if (ph > 0.03) {
+                const e = R * Math.cos(ph * Math.PI * 0.64);
+                ctx.save();
+                ctx.translate(mx, my); ctx.scale(side, 1);
+                ctx.fillStyle = 'rgba(4,8,26,0.72)';
+                ctx.beginPath();
+                ctx.arc(0, 0, R + 0.15, -Math.PI / 2, Math.PI / 2);
+                ctx.ellipse(0, 0, Math.abs(e), R + 0.15, 0, Math.PI / 2, -Math.PI / 2, e > 0);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        if (owl) {
+            drawLayer(ctx, cachedLayer(s, 'owl', '', ctx, g => drawFit(g, owl, A.owl)), unitBox(A.owl));
+            lightPass(ctx, sweep, A.sweep, t + 4.4, 7.6, 2.2, 0.5);
+            // gözler: halojen kor + göz kırpma
+            const bk = s.blink < 0.26 ? Math.sin((s.blink / 0.26) * Math.PI) : 0;
+            const open = 1 - bk, glow = (0.35 + 0.65 * power) * open;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (const [x, y] of NB_EYES) {
+                bloom(ctx, x, y, 15 + 5 * power, [255, 176, 70], 0.5 * glow);
+                bloom(ctx, x, y, 4.6, [255, 235, 195], 0.95 * glow);
+            }
+            ctx.restore();
+            if (lid && bk > 0.02) {
+                ctx.save();
+                ctx.beginPath();
+                for (const [x, y] of NB_EYES) ctx.rect(x - NB_EYE_R, y - NB_EYE_R, NB_EYE_R * 2, NB_EYE_R * 2 * bk);
+                ctx.clip();
+                drawFit(ctx, lid, A.lid);
+                ctx.restore();
+            }
+            // yatay mercek parlaması
+            if (glow > 0.4) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (const [x, y] of NB_EYES) {
+                    const L = 17 * (glow - 0.3), gr = ctx.createLinearGradient(x - L, y, x + L, y);
+                    gr.addColorStop(0, 'rgba(255,190,100,0)'); gr.addColorStop(0.5, `rgba(255,236,205,${0.75 * (glow - 0.3)})`); gr.addColorStop(1, 'rgba(255,190,100,0)');
+                    ctx.fillStyle = gr;
+                    ctx.fillRect(x - L, y - 0.45, L * 2, 0.9);
+                }
+                ctx.restore();
+            }
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        drawGlints(ctx, s.glints);
+        ctx.restore();
+    },
+};
+// Tarama açısı (0 = tepe, 180 = alt) ve far gücü
+const nightScan = (t: number) => { const u = (t % NB_SCAN) / NB_SCAN; return 34 + 152 * ease(clamp(u / 0.72)); };
+const nightPower = (t: number) => { const u = (t % NB_SCAN) / NB_SCAN; return u < 0.72 ? Math.min(1, u / 0.08) * Math.min(1, (0.72 - u) / 0.1) : 0; };
+
+// ---------------- KITALARARASI GEZGİN ----------------
+// Altın eş yükselti çizgili petrol yeşili harita bandı, tepede gerçekten dönen altın kıtalı küre, altta kuzeyi arayan
+// pusula. Altın motosiklet derece ölçekli bezelin üzerinde dünya turu atar; geçtiği Paraiba durakları yanar.
+
+const WT_GLOBE: [number, number] = [0, -97.2];
+const WT_R = 17.2;
+const WT_TILT = 23.4 * DEG;
+const WT_LAP = 15;      // motorun bir turu (s)
+const WT_STOPS = [45, 0, -45, 225, 180, 135];
+const WT_W = 1024, WT_H = 512;
+
+// Kara maskesi ve küre render'larının pikselleri bir kez okunur
+let landMask: Uint8ClampedArray | null | undefined;
+const readLand = (): Uint8ClampedArray | null => {
+    if (landMask !== undefined) return landMask;
+    const img = image('wt_land');
+    if (!img) return null;
+    try {
+        const c = document.createElement('canvas'); c.width = WT_W; c.height = WT_H;
+        const g = c.getContext('2d', { willReadFrequently: true })!;
+        g.drawImage(img, 0, 0, WT_W, WT_H);
+        const d = g.getImageData(0, 0, WT_W, WT_H).data;
+        const m = new Uint8ClampedArray(WT_W * WT_H);
+        for (let i = 0; i < m.length; i++) m[i] = d[i * 4];
+        landMask = m;
+    } catch { landMask = null; }
+    return landMask;
+};
+
+interface GlobeBuf { D: number; c: HTMLCanvasElement; g: CanvasRenderingContext2D; out: ImageData; px32: Uint32Array; n: number; idx: Int32Array; row: Int32Array; col: Float32Array; shR: Int32Array; shC: Float32Array; sea: Uint8ClampedArray; land: Uint8ClampedArray }
+const globeBufs = new WeakMap<object, GlobeBuf>();
+// Kürenin her pikseli için enlem satırı ve boylam ofseti önceden hesaplanır; karede yalnızca maske okunur
+const globeBuf = (owner: object, D: number): GlobeBuf | null => {
+    const old = globeBufs.get(owner);
+    if (old && old.D === D) return old;
+    const img = image('wt_globe');
+    if (!img || !readLand()) return null;
+    const read = (sx: number): Uint8ClampedArray => {
+        const w = img.naturalWidth / 2, c = document.createElement('canvas');
+        c.width = c.height = D;
+        const g = c.getContext('2d', { willReadFrequently: true })!;
+        // kademeli küçültme: ince guilloché deseninde hareli görüntü oluşmasın
+        const s = atScale(img, D / w) as HTMLCanvasElement;
+        const sw = (s instanceof HTMLImageElement ? s.naturalWidth : s.width) / 2, sh = s instanceof HTMLImageElement ? s.naturalHeight : s.height;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(s, sx * sw, 0, sw, sh, 0, 0, D, D);
+        return g.getImageData(0, 0, D, D).data;
+    };
+    const sea = read(0), land = read(1), R = D / 2;
+    const idx: number[] = [], row: number[] = [], col: number[] = [], shR: number[] = [], shC: number[] = [];
+    const st = Math.sin(WT_TILT), ct = Math.cos(WT_TILT);
+    const uv = (x: number, y: number): [number, number] => {
+        const q = Math.min(1, x * x + y * y), z = Math.sqrt(1 - q);
+        const Y = x * st + y * ct, X = x * ct - y * st;
+        return [Math.min(WT_H - 1, Math.floor((0.5 - Math.asin(Math.max(-1, Math.min(1, Y))) / Math.PI) * WT_H)) * WT_W, (Math.atan2(X, z) / (Math.PI * 2)) * WT_W];
+    };
+    for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) {
+        const x = (i + 0.5 - R) / R, y = (R - j - 0.5) / R;
+        if (x * x + y * y > 1.02 || !sea[(j * D + i) * 4 + 3]) continue;
+        const [a, b] = uv(x, y), [c2, d2] = uv(x - 0.035, y + 0.045); // ışık sol üstten: gölge için kaydırılmış örnek
+        idx.push(j * D + i); row.push(a); col.push(b); shR.push(c2); shC.push(d2);
+    }
+    const c = document.createElement('canvas'); c.width = c.height = D;
+    const g = c.getContext('2d')!;
+    const out = g.createImageData(D, D);
+    const b: GlobeBuf = { D, c, g, out, px32: new Uint32Array(out.data.buffer), n: idx.length, idx: Int32Array.from(idx), row: Int32Array.from(row), col: Float32Array.from(col), shR: Int32Array.from(shR), shC: Float32Array.from(shC), sea, land };
+    globeBufs.set(owner, b);
+    return b;
+};
+const drawGlobe = (ctx: CanvasRenderingContext2D, owner: object, lon: number, box: number[]) => {
+    const T = ctx.getTransform(), k = Math.hypot(T.a, T.b);
+    const D = Math.max(8, Math.round(box[2] * LPX * k));
+    const B = globeBuf(owner, D), M = landMask;
+    if (!B || !M) return false;
+    const { n, idx, row, col, shR, shC, sea, land, px32 } = B;
+    const off = ((((lon + 180) / 360) % 1) + 1) * WT_W;
+    for (let q = 0; q < n; q++) {
+        const p = idx[q], p4 = p << 2;
+        const m = M[row[q] + ((col[q] + off + WT_W) & 1023)];
+        const m2 = M[shR[q] + ((shC[q] + off + WT_W) & 1023)];
+        // kara: altın (gölgeye bakan kenarda parlak); deniz: emaye (karanın gölgesi düşer)
+        const hi = m > m2 ? 1 + (m - m2) * 0.0028 : 1, lo = m2 > m ? 1 - (m2 - m) * 0.0026 : 1;
+        const a = m / 255, b = 1 - a;
+        let r = land[p4] * hi * a + sea[p4] * lo * b, g = land[p4 + 1] * hi * a + sea[p4 + 1] * lo * b, l = land[p4 + 2] * hi * a + sea[p4 + 2] * lo * b;
+        if (r > 255) r = 255; if (g > 255) g = 255; if (l > 255) l = 255;
+        px32[p] = (sea[p4 + 3] << 24) | (l << 16) | (g << 8) | r;
+    }
+    B.g.putImageData(B.out, 0, 0);
+    const [ux, uy] = lu(box[0], box[1]);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(B.c, Math.round(T.e + ux * k), Math.round(T.f + uy * k));
+    ctx.restore();
+    return true;
+};
+
+interface TourState { a: number; v: number; needle: number; nv: number; aim: number; aimIn: number; stops: number[]; glints: JewelGlint[]; next: number; dust: Mote[] }
+
+// Motor tepedeyken farın yeri; huzme ve ışık izi bu konumda bir kez boyanır, çizimde turla birlikte döndürülür
+const WT_LAMP: [number, number] = [10, -116];
+const paintTrail = (g: CanvasRenderingContext2D) => {
+    const from = 95, span = 46, R = 105;
+    if (!g.createConicGradient) return;
+    g.globalCompositeOperation = 'lighter';
+    // genişten dara üst üste: yumuşak kızıl hale, altın gövde, akkor çekirdek
+    const passes: [number, number, RGB, RGB][] = [[3.4, 0.16, [255, 40, 10], [255, 120, 30]], [2.2, 0.26, [255, 50, 14], [255, 150, 50]], [1.2, 0.55, [255, 80, 20], [255, 190, 90]], [0.45, 1, [255, 120, 40], [255, 244, 214]]];
+    for (const [w, al, tail, head] of passes) {
+        const gr = g.createConicGradient(-(from + span) * DEG, 0, 0);
+        for (let i = 0; i <= 14; i++) { const k = i / 14; gr.addColorStop((k * span) / 360, rgba(mix(tail, head, k), al * k ** 1.8)); }
+        gr.addColorStop(span / 360 + 0.0005, rgba(head, 0));
+        g.fillStyle = gr;
+        g.beginPath();
+        for (let i = 0; i <= 60; i++) { const k = i / 60, [x, y] = polar(from + span * k, R + w * (1 - 0.75 * k)); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+        for (let i = 60; i >= 0; i--) { const k = i / 60, [x, y] = polar(from + span * k, R - w * (1 - 0.75 * k)); g.lineTo(x, y); }
+        g.closePath(); g.fill();
+    }
+};
+const paintCone = (g: CanvasRenderingContext2D) => {
+    const [x, y] = WT_LAMP;
+    g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(x, y, 0, x, y, 30);
+    for (let i = 0; i <= 10; i++) { const k = i / 10; gr.addColorStop(k, `rgba(255,242,210,${0.085 * (1 - k) ** 1.5})`); }
+    g.fillStyle = gr;
+    for (let i = 1; i <= 9; i++) { const w = 0.32 * (i / 9) ** 0.8; g.beginPath(); g.moveTo(x, y); g.arc(x, y, 30, 0.16 - w, 0.16 + w); g.closePath(); g.fill(); }
+};
+
+const worldTour: FrameDef<TourState> = {
+    init: () => ({ a: 62, v: 0, needle: 40, nv: 0, aim: 0, aimIn: 1.5, stops: WT_STOPS.map(() => 0), glints: [], next: 0.3, dust: [] }),
+    step: (s, { t, dt, rnd }) => {
+        // motor: hafifçe hızlanıp yavaşlayan tur, saat yönünde
+        s.v = (360 / WT_LAP) * (1 + 0.35 * Math.sin(t * 0.9));
+        s.a = (s.a - s.v * dt + 360) % 360;
+        for (let i = 0; i < WT_STOPS.length; i++) {
+            const d = Math.abs(((s.a - WT_STOPS[i] + 900) % 360) - 180);
+            if (d < 4 && s.stops[i] < 0.6) {
+                const [x, y] = polar(WT_STOPS[i], 86.1);
+                s.glints.push({ x, y, age: 0, life: 0.8, size: 8, rot: 0.2, c: [120, 255, 235] });
+                s.stops[i] = 1;
+            }
+            s.stops[i] *= Math.exp(-dt / 2.6);
+        }
+        // pusula iğnesi: sönümlü yay; ara sıra hedefi oynar, sonunda kuzeyde durur
+        s.aimIn -= dt;
+        if (s.aimIn <= 0) { s.aimIn = 2.2 + rnd() * 2.6; s.aim = rnd() < 0.45 ? 0 : (rnd() - 0.5) * 95; }
+        s.nv += ((s.aim - s.needle) * 26 - s.nv * 2.6) * dt;
+        s.needle += s.nv * dt;
+        // egzoz ışıltısı
+        if (s.dust.length < 40 && rnd() < dt * 26) {
+            const [x, y] = polar(s.a + 9, 106 + rnd() * 4);
+            s.dust.push({ x, y, vy: 0, ph: rnd() * 6, age: 0, life: 0.7 + rnd() * 0.6, r: 0.6 + rnd() * 0.9 });
+        }
+        for (const d of s.dust) { d.age += dt; const L = Math.hypot(d.x, d.y); d.x += (d.x / L) * 5 * dt; d.y += (d.y / L) * 5 * dt; }
+        s.dust = s.dust.filter(d => d.age < d.life);
+        s.next -= dt;
+        if (s.next <= 0) {
+            s.next = 0.25 + rnd() * 0.45;
+            const [x, y] = rnd() < 0.7 ? polar(rnd() * 360, 74.8) : [WT_GLOBE[0] + 20.3 * Math.cos(rnd() * 6.28), WT_GLOBE[1] + 20.3 * Math.sin(rnd() * 6.28)];
+            s.glints.push({ x, y, age: 0, life: 0.5 + rnd() * 0.4, size: 3 + rnd() * 3, rot: rnd(), c: [255, 246, 226] });
+        }
+        s.glints = ageGlints(s.glints, dt);
+    },
+    draw: (s, env) => {
+        const { ctx, t } = env;
+        const A = ACH.world;
+        const ring = image('wt_ring'), mount = image('wt_mount'), ecl = image('wt_ecl'), needle = image('wt_needle'), shadow = image('wt_shadow'), sweep = image('wt_sweep'), bike = image('wt_bike'), globe = image('wt_globe');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'low';
+        if (ring && shadow) drawLayer(ctx, cachedLayer(s, 'ring', '', ctx, g => { drawFit(g, shadow, A.shadow); drawFit(g, ring, A.ring); }), unitBox(A.shadow));
+        if (needle && ring) {
+            ctx.save();
+            ctx.translate(0, 86.8); ctx.rotate(s.needle * DEG); ctx.translate(0, -86.8);
+            drawFit(ctx, needle, A.needle);
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        // yanan duraklar
+        for (let i = 0; i < WT_STOPS.length; i++) {
+            const [x, y] = polar(WT_STOPS[i], 86.1), k = 0.12 + 0.08 * Math.sin(t * 1.6 + i) + 0.8 * s.stops[i];
+            bloom(ctx, x, y, 6 + 6 * s.stops[i], [30, 240, 215], 0.6 * k);
+        }
+        // motorun bezeldeki ışık izi: arkada kızıl-altın, önde far
+        drawLayer(ctx, cachedLayer(s, 'trail', '', ctx, paintTrail), [-84, -109, 84, 48], [0, 0], (90 - s.a) * DEG);
+        for (const d of s.dust) bloom(ctx, d.x, d.y, 0.5 + d.r * 1.1, [255, 172, 62], 1 - d.age / d.life);
+        ctx.restore();
+
+        if (bike) {
+            const B = A.bike, step = 360 / B.frames, m = ((90 - s.a) % 360 + 360) % 360, k = Math.floor(m / step) % B.frames, rest = m - Math.floor(m / step) * step, f = rest / step;
+            const half = (B.w / 2) * LPX;
+            const one = (i: number, rot: number, al: number) => {
+                const [cx, cy] = polar(90 - i * step, 115.5);
+                ctx.save();
+                ctx.globalAlpha = al;
+                ctx.rotate(rot * DEG);
+                blit(ctx, bike, (i % B.cols) * B.w, Math.floor(i / B.cols) * B.w, B.w, B.w, cx - half, cy - half, half * 2, half * 2);
+                ctx.restore();
+            };
+            one(k, rest, 1);
+            if (f > 0.03) one((k + 1) % B.frames, rest - step, f);
+            // far huzmesi
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            drawLayer(ctx, cachedLayer(s, 'cone', '', ctx, paintCone), [WT_LAMP[0], WT_LAMP[1] - 12, 32, 24], [0, 0], (90 - s.a) * DEG);
+            ctx.rotate((90 - s.a) * DEG);
+            const [lx, ly] = WT_LAMP;
+            bloom(ctx, lx, ly, 4.4, [255, 240, 205], 0.9);
+            bloom(ctx, -11.5, -113.4, 3, [255, 50, 30], 0.75);
+            ctx.restore();
+        }
+
+        if (mount) drawLayer(ctx, cachedLayer(s, 'mount', '', ctx, g => drawFit(g, mount, A.mount)), unitBox(A.mount));
+        if (globe) {
+            if (!drawGlobe(ctx, s, 30 - t * 14, A.globe)) {
+                // piksel okunamıyorsa (CORS) sabit emaye küre
+                const [ux, uy] = lu(A.globe[0], A.globe[1]);
+                blit(ctx, globe, 0, 0, globe.naturalWidth / 2, globe.naturalHeight, ux, uy, A.globe[2] * LPX, A.globe[3] * LPX);
+            }
+            // atmosfer: kürenin kenarında ince mavi ışık
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const at = ctx.createRadialGradient(WT_GLOBE[0], WT_GLOBE[1], WT_R * 0.72, WT_GLOBE[0], WT_GLOBE[1], WT_R * 1.12);
+            at.addColorStop(0, 'rgba(60,190,255,0)'); at.addColorStop(0.68, 'rgba(80,205,255,0.30)'); at.addColorStop(1, 'rgba(60,170,255,0)');
+            ctx.fillStyle = at; ctx.fillRect(WT_GLOBE[0] - 20, WT_GLOBE[1] - 20, 40, 40);
+            ctx.restore();
+        }
+        if (ecl) drawFit(ctx, ecl, A.ecl);
+        lightPass(ctx, sweep, A.sweep, t + 5, 7, 2.3, 0.42);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        drawGlints(ctx, s.glints);
+        ctx.restore();
+    },
+};
+
+// ---------------- KARDEŞLİK BAĞI ----------------
+// Üç sürücü, tek yol: sarı, rose ve pırlantalı beyaz altın kordonlar birbirine örülür. Kordonlardan yükselen ışıklar
+// kalp kesim yakutta buluşur; yakut her buluşmada iki vuruşla atar.
+
+const KB_N = 14;                // örgü periyodu
+const KB_HEART: [number, number] = [0, -97.6];
+const KB_BEAT = 1.9;            // s
+const KB_NODES = [30, 0, -30, 210, 180, 150];
+const KB_COL: RGB[] = [[255, 196, 96], [255, 150, 120], [225, 238, 255]];
+// lub-dub zarfı
+const beatAt = (t: number) => { const u = t % KB_BEAT; const p = (c: number, w: number) => Math.exp(-(((u - c) / w) ** 2)); return p(0.12, 0.07) + 0.65 * p(0.40, 0.085); };
+
+interface BondState { theta: number; glints: JewelGlint[]; next: number; motes: Mote[] }
+
+let heartPath: Path2D | null = null;
+const heartOutline = (): Path2D => {
+    if (heartPath) return heartPath;
+    const p = new Path2D();
+    for (let i = 0; i <= 90; i++) {
+        const q = (i / 90) * Math.PI * 2;
+        const x = (16 * Math.sin(q) ** 3) / 16.5, y = -((13 * Math.cos(q) - 5 * Math.cos(2 * q) - 2 * Math.cos(3 * q) - Math.cos(4 * q)) / 16.5 + 0.08);
+        if (i) p.lineTo(x, y); else p.moveTo(x, y);
+    }
+    p.closePath();
+    heartPath = p;
+    return p;
+};
+
+const brotherhood: FrameDef<BondState> = {
+    init: () => ({ theta: 0, glints: [], next: 0.2, motes: [] }),
+    step: (s, { t, dt, rnd }) => {
+        s.theta = (s.theta + (4 + 9 * beatAt(t)) * dt) % 3600;
+        s.next -= dt;
+        if (s.next <= 0) {
+            s.next = 0.16 + rnd() * 0.32;
+            const r = rnd();
+            const [x, y] = r < 0.45 ? polar(rnd() * 360, 74.2) : r < 0.8 ? polar(rnd() * 360, 80 + rnd() * 13) : [KB_HEART[0] + (rnd() - 0.5) * 34, KB_HEART[1] - 6 + (rnd() - 0.5) * 26];
+            s.glints.push({ x, y, age: 0, life: 0.45 + rnd() * 0.4, size: 3 + rnd() * 3.4, rot: rnd(), c: [255, 244, 238] });
+        }
+        s.glints = ageGlints(s.glints, dt);
+        if (s.motes.length < 34 && rnd() < dt * 9) s.motes.push({ x: (rnd() - 0.5) * 44, y: -98 + (rnd() - 0.5) * 16, vy: -(5 + rnd() * 9), ph: rnd() * 6, age: 0, life: 1.2 + rnd(), r: 0.6 + rnd() * 0.9 });
+        for (const m of s.motes) { m.age += dt; m.y += m.vy * dt; m.x += Math.sin(m.ph + m.age * 2) * 3 * dt; }
+        s.motes = s.motes.filter(m => m.age < m.life);
+    },
+    draw: (s, env) => {
+        const { ctx, t } = env;
+        const A = ACH.bond;
+        const ring = image('kb_ring'), top = image('kb_top'), heart = image('kb_heart'), shadow = image('kb_shadow'), rotor = image('kb_rotor');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'low';
+        const b = beatAt(t);
+        if (ring && shadow) drawLayer(ctx, cachedLayer(s, 'ring', '', ctx, g => { drawFit(g, shadow, A.shadow); drawFit(g, ring, A.ring); }), unitBox(A.shadow));
+        if (rotor) drawTurn(ctx, rotor, A.rotor as Sheet, 360 / KB_N / A.rotor.frames, s.theta, true);
+
+        // üç renkte ışık, kordonların kıvrımını izleyerek alttan kalbe yükselir ve vuruş anında varır
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const u = (t % (KB_BEAT * 2)) / (KB_BEAT * 2);
+        for (let j = 0; j < 3; j++) for (const side of [-1, 1]) {
+            for (let q = 0; q < 11; q++) {
+                const p = u - q * 0.0075;
+                if (p < 0) continue;
+                const ang = -90 + side * 172 * ease(p);          // ekrandaki açı (saat yönünün tersi)
+                const ph = KB_N * (ang - s.theta) * DEG + (j * Math.PI * 2) / 3;
+                const [x, y] = polar(ang, 86.2 + 6.6 * Math.sin(ph));
+                const k = (1 - q / 11) * Math.min(1, u * 9) * (0.55 + 0.45 * Math.sin(2 * ph));
+                bloom(ctx, x, y, q === 0 ? 7 : 4.4 * (1 - q / 14), KB_COL[j], 0.62 * k);
+            }
+        }
+        ctx.restore();
+
+        if (top) drawLayer(ctx, cachedLayer(s, 'top', '', ctx, g => drawFit(g, top, A.top)), unitBox(A.top));
+        const sp = ((t + 3) % 6.4) / 1.7;
+        if (sp < 1) sheen(ctx, sp, 0.7, true);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        // yan yakutlar ışık geçerken yanar
+        const front = 172 * ease(u);
+        for (const n of KB_NODES) {
+            const d = Math.abs(((n + 90 + 540) % 360) - 180), k = 0.15 + 0.85 * Math.exp(-(((d - front) / 11) ** 2));
+            const [x, y] = polar(n, 99);
+            bloom(ctx, x, y, 6.5 + 3 * k, [255, 40, 70], 0.62 * k);
+        }
+        ctx.restore();
+
+        if (heart) {
+            const sc = 1 + 0.055 * b;
+            const place = () => { ctx.translate(KB_HEART[0], KB_HEART[1]); ctx.scale(sc, sc); ctx.translate(-KB_HEART[0], -KB_HEART[1]); drawFit(ctx, heart, A.heart); };
+            ctx.save(); place(); ctx.restore();
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = clamp(0.1 + 0.34 * b);
+            place();
+            ctx.restore();
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            bloom(ctx, KB_HEART[0], KB_HEART[1], 36, [255, 14, 48], 0.1 + 0.2 * b);
+            // vuruşla yayılan kalp halkaları
+            ctx.translate(KB_HEART[0], KB_HEART[1]);
+            for (const d of [0.12, 0.40]) {
+                const w = ((t % KB_BEAT) - d) / 0.95;
+                if (w <= 0 || w >= 1) continue;
+                const r = 21 + 13 * w;
+                ctx.save();
+                ctx.scale(r, r);
+                ctx.strokeStyle = rgba([255, 70, 100], 0.5 * (1 - w) ** 1.6);
+                ctx.lineWidth = (1.6 - w) / r;
+                ctx.stroke(heartOutline());
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const m of s.motes) bloom(ctx, m.x, m.y, m.r * 2.4, [255, 120, 120], 0.45 * Math.sin((m.age / m.life) * Math.PI));
+        drawGlints(ctx, s.glints);
+        ctx.restore();
+    },
+};
+
+// ---------------- APEX KOLEKSİYONERİ ----------------
+// Mor emaye üzerinde, her biri farklı kesimde on dört renkli taş: gökkuşağı sırasıyla. Taşlar tek tek toplanır,
+// ışıkları tepedeki kanarya elmasa uçar; koleksiyon tamamlanınca yıldız patlar ve altın kupa parlar.
+
+const AK_STAR: [number, number] = [0, -97.5];
+const AK_GEMS: { a: number; c: RGB }[] = ([
+    [255, 30, 60], [255, 74, 24], [255, 140, 20], [255, 176, 30], [255, 214, 50], [170, 240, 40], [30, 225, 90],
+    [20, 240, 200], [50, 190, 255], [40, 90, 255], [60, 70, 255], [120, 70, 255], [190, 60, 255], [255, 50, 160],
+] as RGB[]).map((c, i) => ({ a: 90 - 22.5 * (i < 7 ? i + 1 : i + 2), c }));
+const AK_STEP = 0.5, AK_CYCLE = AK_GEMS.length * AK_STEP + 3.2;
+
+interface Shard { x: number; y: number; vx: number; vy: number; age: number; life: number; c: RGB; r: number }
+interface CrownState { rays: number; on: number[]; glints: JewelGlint[]; next: number; shards: Shard[]; idx: number; burst: number; warm: number }
+
+const apexCollector: FrameDef<CrownState> = {
+    init: () => ({ rays: 0, on: AK_GEMS.map(() => 0), glints: [], next: 0.2, shards: [], idx: -1, burst: 0, warm: 0 }),
+    step: (s, { t, dt, rnd }) => {
+        const u = t % AK_CYCLE, i = Math.min(AK_GEMS.length, Math.floor(u / AK_STEP));
+        s.rays = (s.rays + (7 + 60 * s.burst) * dt) % 3600;
+        if (i !== s.idx) {
+            s.idx = i;
+            if (i < AK_GEMS.length) {
+                s.on[i] = 1;
+                const [x, y] = polar(AK_GEMS[i].a, 86.8);
+                s.glints.push({ x, y, age: 0, life: 0.7, size: 9, rot: 0.3, c: mix(AK_GEMS[i].c, [255, 255, 255], 0.5) });
+            } else {
+                // koleksiyon tamam: tepe yıldızından tüm renklerde ışık saçılır
+                s.burst = 1;
+                for (let q = 0; q < 56; q++) {
+                    const a = rnd() * Math.PI * 2, sp = 24 + rnd() * 62;
+                    s.shards.push({ x: AK_STAR[0] + Math.cos(a) * 12, y: AK_STAR[1] + Math.sin(a) * 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: 0.9 + rnd() * 0.9, c: AK_GEMS[q % 14].c, r: 0.8 + rnd() * 1.1 });
+                }
+            }
+        }
+        s.burst *= Math.exp(-dt / 0.75);
+        // toplanan taşlar koleksiyon tamamlanana kadar yanık kalır
+        for (let q = 0; q < s.on.length; q++) s.on[q] = q <= i && i < AK_GEMS.length ? Math.max(0.45, s.on[q] * Math.exp(-dt / 0.6)) : s.on[q] * Math.exp(-dt / 0.9);
+        for (const p of s.shards) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.5 * dt; p.vy = p.vy * (1 - 1.5 * dt) + 22 * dt; }
+        s.shards = s.shards.filter(p => p.age < p.life);
+        s.next -= dt;
+        if (s.next <= 0) {
+            s.next = 0.14 + rnd() * 0.3;
+            const r = rnd();
+            const [x, y] = r < 0.4 ? polar(rnd() * 360, 74.1) : r < 0.75 ? polar(90 - 22.5 * (Math.floor(rnd() * 16) + 0.5), 86.8) : [AK_STAR[0] + 13.2 * Math.cos(rnd() * 6.28), AK_STAR[1] + 13.2 * Math.sin(rnd() * 6.28)];
+            s.glints.push({ x, y, age: 0, life: 0.45 + rnd() * 0.4, size: 3 + rnd() * 3.4, rot: rnd(), c: [255, 248, 235] });
+        }
+        s.glints = ageGlints(s.glints, dt, 30);
+    },
+    draw: (s, env) => {
+        const { ctx, t } = env;
+        const A = ACH.crown;
+        const rings = [image('ak_ring0'), image('ak_ring1'), image('ak_ring2'), image('ak_ring3'), image('ak_ring4')];
+        const star5 = image('ak_star'), rays = image('ak_rays'), shadow = image('ak_shadow');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'low';
+        // vitrin ışığı ağır ağır gidip gelir: Blender'da 5 ışık açısından render edilmiş hâller birbirine geçer
+        const pos = 2 + 1.999 * Math.sin(t * 0.75), k = Math.min(3, Math.floor(pos)), f = pos - k;
+        const ready = rings.every(Boolean) && shadow;
+        const state = (i: number, al: number) => {
+            ctx.globalAlpha = al;
+            drawLayer(ctx, cachedLayer(s, 'ring' + i, '', ctx, g => drawFit(g, rings[i]!, A.ring)), unitBox(A.ring));
+            ctx.globalAlpha = 1;
+        };
+        if (ready) {
+            drawLayer(ctx, cachedLayer(s, 'shadow', '', ctx, g => drawFit(g, shadow!, A.shadow)), unitBox(A.shadow));
+            state(k, 1);
+            if (f > 0.01) state(k + 1, f);
+            // kalan ışık hâlleri kare başına bir tane hazırlanır; sonradan ilk kullanımda takılma olmaz
+            if (s.warm < rings.length) { const i = s.warm++; cachedLayer(s, 'ring' + i, '', ctx, g => drawFit(g, rings[i]!, A.ring)); }
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        // yıldızın arkasındaki ışık
+        bloom(ctx, AK_STAR[0], AK_STAR[1], 34 + 16 * s.burst, [255, 206, 90], 0.16 + 0.5 * s.burst);
+        ctx.restore();
+        if (rays && ready) {
+            const R = A.rays, half = (R.b[2] / 2) * LPX, period = R.frames * R.step, m = ((s.rays % period) + period) % period;
+            const q = Math.min(R.frames - 1, Math.floor(m / R.step)), rest = m - q * R.step;
+            const one = (i: number, rr: number, al: number) => {
+                ctx.save();
+                ctx.globalAlpha = al;
+                ctx.translate(AK_STAR[0], AK_STAR[1]); ctx.rotate(-rr * DEG);
+                const sc = 1 + 0.07 * s.burst; ctx.scale(sc, sc);
+                blit(ctx, rays, (i % R.cols) * R.b[2], Math.floor(i / R.cols) * R.b[3], R.b[2], R.b[3], -half, -half, half * 2, half * 2);
+                ctx.restore();
+            };
+            one(q, rest, 1);
+            if (rest / R.step > 0.03) one((q + 1) % R.frames, rest - R.step, rest / R.step);
+        }
+        if (star5 && ready) {
+            const [x, y, w, h] = A.star.b, [ux, uy] = lu(x, y);
+            for (const [i, al] of [[k, 1], [k + 1, f]]) {
+                if (al < 0.01) continue;
+                ctx.globalAlpha = al;
+                blit(ctx, star5, i * w, 0, w, h, ux, uy, w * LPX, h * LPX);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < AK_GEMS.length; i++) {
+            const g = AK_GEMS[i], [x, y] = polar(g.a, 86.8), on = clamp(s.on[i] + 0.7 * s.burst);
+            if (on > 0.02) bloom(ctx, x, y, 9.5 + 5 * on, g.c, 0.62 * on);
+        }
+        // toplanan ışık, dış kenarın üzerinden kavis çizerek yıldıza uçar
+        const u = t % AK_CYCLE;
+        for (let i = 0; i < AK_GEMS.length; i++) {
+            const p = (u - i * AK_STEP - 0.08) / 0.85;
+            if (p <= 0 || p >= 1.12) continue;
+            const g = AK_GEMS[i], from = g.a, d = i < 7 ? 90 - from : -(from + 270);
+            for (let q = 0; q < 20; q++) {
+                const pp = p - q * 0.0105;
+                if (pp <= 0 || pp >= 1) continue;
+                const e = ease(pp), [x, y] = polar(from + d * e, 86.8 + (97.5 - 86.8) * e + 15 * Math.sin(pp * Math.PI));
+                bloom(ctx, x, y, q ? 4.4 * (1 - q / 24) : 6.4, q ? g.c : mix(g.c, [255, 255, 255], 0.35), (q ? 0.5 : 0.95) * (1 - q / 20));
+            }
+            if (p > 0.92) bloom(ctx, AK_STAR[0], AK_STAR[1], 20, g.c, 0.5 * (1 - Math.abs(p - 1.02) / 0.1));
+        }
+        if (s.burst > 0.02) {
+            glint4(ctx, AK_STAR[0], AK_STAR[1], 20 * s.burst, s.burst, t * 0.4, [255, 236, 170]);
+            bloom(ctx, 0, 88, 22, [255, 206, 100], 0.55 * s.burst);
+            glint4(ctx, 7.5, 80.6, 7 * s.burst, s.burst, 0.3, [255, 240, 200]);
+        }
+        for (const p of s.shards) bloom(ctx, p.x, p.y, p.r * 2.6, p.c, 0.85 * (1 - p.age / p.life));
+        drawGlints(ctx, s.glints);
+        ctx.restore();
+    },
+};
+
 const FRAMES: Record<BlenderFrameId, FrameDef<any>> = {
     'carbon-ceramic': carbonCeramic,
     'gold-chain': goldChain,
     'diamond-halo': diamondHalo,
     'gold-wings': goldWings,
     'titan-turbine': turbine,
+    'night-patrol': nightPatrol,
+    'world-tour': worldTour,
+    'brotherhood': brotherhood,
+    'apex-collector': apexCollector,
 };
 
 export const mountBlenderFrame = (canvas: HTMLCanvasElement, id: BlenderFrameId): (() => void) =>
