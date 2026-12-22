@@ -61,6 +61,45 @@ float angDist(float a, float b) { return abs(mod(a - b + PI, TAU) - PI); }
 
 float maxc(vec3 c) { return max(c.r, max(c.g, c.b)); }
 
+float box(float x, float w, float s) { return smoothstep(-w - s, -w + s, x) * (1. - smoothstep(w - s, w + s, x)); }
+
+// Mücevher çekimi stüdyosu: tepede geniş yumuşak kutu, yanlarda soğuk/sıcak şeritler, halkayı saran çember ışık,
+// bir de tema renginde ağır ağır dolaşan spot. R: yansıma yönü (z izleyiciye bakar)
+vec3 studio(vec3 R, float t) {
+    float sw = .16 * sin(t * .5);
+    vec2 q = rot(sw) * R.xy;
+    vec3 c = mix(vec3(.022, .024, .032), vec3(.30, .325, .38), smoothstep(-1., .95, q.y));
+    c += vec3(1., .985, .955) * 2.5 * box(q.y - .60, .19, .05) * box(q.x + .16, .60, .10);
+    c += vec3(.74, .85, 1.) * 1.15 * box(q.x - .80, .075, .035) * box(q.y + .06, .46, .12);
+    c += vec3(1., .82, .62) * .85 * box(q.x + .82, .065, .035) * box(q.y + .12, .42, .12);
+    c += vec3(.92, .95, 1.) * .50 * box(q.y + .74, .05, .03) * box(q.x, .42, .12);
+    c += vec3(1.) * .60 * box(length(R.xy) - .47, .022, .016) * step(0., R.z);
+    float run = angDist(atan(R.y, R.x), t * .8), far = smoothstep(.30, .85, length(R.xy));
+    c += mix(u_accent, vec3(1.), .25) * 1.7 * exp(-run * run * 9.) * far;
+    return c;
+}
+
+// Titanyumun ısı renkleri: saman sarısı, bronz, mor, lacivert, buz mavisi
+vec3 temper(float x) {
+    x = clamp(x, 0., 1.) * 4.;
+    vec3 c = mix(vec3(.96, .84, .52), vec3(.88, .50, .22), smoothstep(0., 1., x));
+    c = mix(c, vec3(.58, .20, .52), smoothstep(1., 2., x));
+    c = mix(c, vec3(.16, .26, .78), smoothstep(2., 3., x));
+    return mix(c, vec3(.52, .80, .96), smoothstep(3., 4., x));
+}
+
+// Yuvarlak kesitli cilalı metal halka; x: kesit merkezine uzaklık, w: yarı genişlik.
+// Kesit boyunca 4 örnek alınır, ince halkalarda parlama tırtık yapmaz
+vec3 tube(vec2 dir, float x, float w, vec3 tint, float t, float px) {
+    vec3 c = vec3(0.);
+    for (int i = 0; i < 4; i++) {
+        float s = clamp((x + (float(i) - 1.5) * .32 * px) / w, -1., 1.) * .965;
+        vec3 N = vec3(dir * s, sqrt(1. - s * s));
+        c += studio(2. * N.z * N - vec3(0., 0., 1.), t) * mix(tint, vec3(1.), pow(1. - N.z, 4.));
+    }
+    return c * .25;
+}
+
 // frame() önceden çarpılmış (premultiplied) renk döndürür
 vec4 frame(vec2 p, float r, float a, float px);
 
@@ -77,174 +116,173 @@ void main() {
 }
 `;
 
-// 1) SIVI KROM — akışkan krom bir tüp; yüzeyde geniş dalgalar dolaşır, stüdyo ışıkları üzerinden kayar
+// 1) SIVI KROM — akışkan krom bir tüp; kenarından damlalar kopup yeniden emilir, yüzeyindeki dalgalar stüdyoyu büker
 const LIQUID_CHROME = `
 float liquidH(vec2 p, float t) {
-    vec2 q = rot(t * .2) * p;
-    float h = fbm3(vec3(q * .022, t * .28), 3);
-    float ang = atan(p.y, p.x);
-    h += .1 * sin(ang * 5. - t * 1.8 + h * 4.);
-    return h;
+    vec2 q = rot(t * .12) * p;
+    vec3 w = vec3(q * .020, t * .22);
+    float a = noise3(w + 7.3);
+    return noise3(w * 1.6 + vec3(a * 1.7, a, 0.)) + .38 * noise3(vec3(q * .068, t * .4) + a);
 }
 
-vec3 studio(vec3 R, float t) {
-    float y = R.y;
-    vec3 sky = mix(vec3(.62, .66, .74), vec3(1.08), smoothstep(.1, .85, y));
-    vec3 ground = mix(vec3(.05, .05, .06), vec3(.3, .27, .25), smoothstep(-1., -.05, y));
-    vec3 col = mix(ground, sky, smoothstep(-.05, .05, y));
-    col *= 1. - .6 * exp(-pow(y * 20., 2.));
-    float sx = R.x - .55 * sin(t * .37);
-    col += 2.2 * exp(-pow(sx * 6., 2.)) * smoothstep(-.1, .5, y);
-    col += 1. * exp(-pow((R.x + .7) * 10., 2.)) * smoothstep(-.3, .6, y);
-    vec3 L = normalize(vec3(cos(t * .45), -.5, .55 + .3 * sin(t * .45)));
-    col += u_accent * 1.3 * pow(max(dot(R, L), 0.), 10.);
-    return col;
+vec4 frame(vec2 p, float r, float a, float px) {
+    if (r > 119.) return vec4(0.);
+    float t = u_time;
+    vec2 dir = p / r;
+    // Yükseklik alanı: tüp ve damlalar yumuşak birleşimle tek yüzeye döner
+    float K = 26.;
+    float fr = 196. - (r - 85.75) * (r - 85.75);
+    float w0 = exp(clamp(fr / K, -30., 30.)), W = w0;
+    vec2 G = w0 * -2. * (r - 85.75) * dir;
+    for (int i = 0; i < 7; i++) {
+        float k = float(i), ph = t * (.42 + .07 * k) + k * 2.4;
+        float da = k * .8976 + t * (.10 + .016 * k), out1 = .5 + .5 * sin(ph);
+        float rad = 2.3 + 1.9 * fract(k * .618 + .3);
+        vec2 c = (96.5 + (7.5 + rad) * out1) * vec2(cos(da), sin(da)), d = p - c;
+        float wi = exp(clamp((rad * rad - dot(d, d)) / 7., -30., 30.));
+        W += wi; G += wi * -2. * d;
+    }
+    float F = K * log(W);
+    G /= W;
+    float pxF = max(length(G) * px, .5);
+    float m = smoothstep(-pxF, pxF, F);
+    float shadow = .34 * exp(-pow((r - 100.5) / 4., 2.)) * step(99., r);
+    if (m <= 0.) return vec4(0., 0., 0., shadow);
+    float h = sqrt(max(F, .4)), e = 1.1;
+    float h0 = liquidH(p, t);
+    vec2 g = vec2(liquidH(p + vec2(e, 0.), t) - h0, liquidH(p + vec2(0., e), t) - h0) / e;
+    vec3 N = normalize(vec3(-G * .5 - g * h * 5.5, h));
+    vec3 R = 2. * N.z * N - vec3(0., 0., 1.);
+    // Krom: soğuk tonlu ayna; çok hafif renk ayrışması kenarları canlı tutar
+    vec3 col = studio(R, t);
+    col.r = studio(normalize(R + vec3(.012, .012, 0.)), t).r;
+    col *= mix(vec3(.90, .935, 1.), vec3(1.05), pow(1. - N.z, 3.));
+    col *= .62 + .38 * smoothstep(0., 7., h);
+    col = 1. - exp(-col * 1.45);
+    return vec4(col * m, max(m, shadow));
+}
+`;
+
+// 2) İRİDYUM VİZÖR — gerçek ince film girişimi (kalınlık ve bakış açısına göre dalga boyu), sim boyalı kabuk, metal bilezikler
+const IRIDIUM = `
+// İnce film: yol farkı 2·n·d·cos; kırmızı/yeşil/mavi dalga boylarında girişim
+vec3 film(float d, float cosT) {
+    float c = sqrt(1. - (1. - cosT * cosT) / 2.1);
+    vec3 ph = 4. * PI * 1.45 * d * c / vec3(640., 540., 452.);
+    return .5 - .5 * cos(ph);
 }
 
 vec4 frame(vec2 p, float r, float a, float px) {
     float m = band(r, 71.5, 100., px);
-    float shadow = .3 * exp(-pow((r - 101.) / 3.5, 2.)) * step(100., r);
+    float shadow = .3 * exp(-pow((r - 100.5) / 3.6, 2.)) * step(99.5, r);
     if (m <= 0.) return vec4(0., 0., 0., shadow);
     float t = u_time;
     vec2 dir = p / r;
-    float s = clamp((r - 85.75) / 14.25, -1., 1.);
-    float e = 1.2;
-    float h0 = liquidH(p, t);
-    vec2 g = vec2(liquidH(p + vec2(e, 0.), t) - h0, liquidH(p + vec2(0., e), t) - h0) / e;
-    vec3 N = normalize(vec3(dir * s - g * 7., sqrt(max(1. - s * s, .015))));
-    vec3 R = reflect(vec3(0., 0., -1.), N);
-    vec3 col = studio(R, t);
-    float fres = pow(1. - N.z, 4.);
-    col *= mix(vec3(.9, .93, 1.), vec3(1.), fres);
-    col = 1. - exp(-col * 1.25);
-    return vec4(col * m, m);
+
+    // Vizör camı: kubbeli ayna, üstünde yağ gibi ağır akan kaplama
+    float s = clamp((r - 82.4) / 9.0, -1., 1.);
+    vec2 q = rot(t * .06) * p;
+    float n1 = noise3(vec3(q * .021, t * .13)), n2 = noise3(vec3(q * .047 + n1 * 1.8, t * .19));
+    float bend = s * (.62 + .30 * s * s);
+    vec3 N = normalize(vec3(dir * bend + (vec2(n2, n1) - .5) * .05, sqrt(max(1. - bend * bend, .06))));
+    vec3 R = 2. * N.z * N - vec3(0., 0., 1.);
+    float d = 146. + 62. * smoothstep(.2, .8, n1) + 34. * n2 + 13. * sin(a * 2. + t * .35) - 10. * s;
+    vec3 fc = film(d, N.z);
+    fc = mix(fc, vec3(1.), .05);
+    vec3 env = studio(R, t);
+    vec3 col = env * (fc * 1.2 + .05) + fc * (.10 + .20 * fc) * (.55 + .45 * N.z);
+    col += vec3(1.) * pow(env.g * .30, 3.) * .5;
+    col *= smoothstep(1.02, .80, abs(s)) * .65 + .35;
+
+    // Fitil: kauçuk conta, iki yanında ince ışık
+    col = mix(col, vec3(.012) + vec3(.10) * pow(max(dot(dir, vec2(-.45, .85)), 0.), 3.), band(r, 91.2, 92.7, px));
+
+    // Kabuk: tema renginde sim boya + vernik
+    float s2 = (r - 96.0) / 3.3;
+    vec3 Np = vec3(dir * clamp(s2, -1., 1.) * .8, 1.);
+    vec2 fl = floor(p * 1.55);
+    float fk = hash12(fl), tw = .5 + .5 * sin(t * 1.6 + fk * 40.);
+    vec3 flake = vec3(1.) * step(.80, fk) * pow(max(dot(normalize(Np + vec3(hash12(fl + 3.) - .5, hash12(fl + 9.) - .5, 0.) * .9), normalize(vec3(-.3, .7, .75))), 0.), 14.) * (.5 + .9 * tw);
+    vec3 paint = u_accent * u_accent * (.30 + .55 * smoothstep(-1., 1., dir.y * s2 + .4)) + mix(u_accent, vec3(1.), .5) * flake * .55 * (1. - smoothstep(.8, 1.6, px));
+    paint += studio(normalize(vec3(2. * dir * clamp(s2, -1., 1.) * .62, .9)), t) * .20;
+    col = mix(col, paint, band(r, 92.7, 99.2, px));
+    // Metal bilezikler: iç kenar, conta kenarı, dış kenar
+    vec3 steel = vec3(.93, .95, 1.);
+    col = mix(col, tube(dir, r - 72.6, 1.1, steel, t, px), band(r, 71.5, 73.7, px));
+    col = mix(col, tube(dir, r - 93.1, .55, steel, t, px), band(r, 92.55, 93.65, px));
+    col = mix(col, tube(dir, r - 99.3, .75, steel, t, px), band(r, 98.55, 100.05, px));
+    col = 1. - exp(-col * 1.5);
+    return vec4(col * m, max(m, shadow));
 }
 `;
 
-// 2) İRİDYUM VİZÖR — ince film girişimiyle açıya göre renk değiştiren kask vizörü ve parlak boyalı kabuk
-const IRIDIUM = `
-// Döngüsel iridyum paleti: lacivert, mor, pembe, altın, camgöbeği
-vec3 iridium(float x) {
-    x = fract(x) * 5.;
-    vec3 c = mix(vec3(.06, .18, .75), vec3(.48, .12, .85), smoothstep(0., 1., x));
-    c = mix(c, vec3(.95, .25, .55), smoothstep(1., 2., x));
-    c = mix(c, vec3(1., .74, .2), smoothstep(2., 3., x));
-    c = mix(c, vec3(.15, .85, .95), smoothstep(3., 4., x));
-    return mix(c, vec3(.06, .18, .75), smoothstep(4., 5., x));
-}
-
-vec4 frame(vec2 p, float r, float a, float px) {
-    float visor = band(r, 71.5, 91.6, px);
-    float gasket = band(r, 91.4, 93.6, px);
-    float shell = band(r, 93.4, 100., px);
-    float m = max(visor, max(gasket, shell));
-    if (m <= 0.) return vec4(0.);
-    float t = u_time;
-    vec2 dir = p / r;
-    vec3 V = vec3(0., 0., 1.);
-    float sweepAng = t * .85;
-    vec3 Ls = normalize(vec3(cos(sweepAng), sin(sweepAng), .8));
-
-    // Vizör: kavisli bant, yağ tabakası gibi akan film kalınlığı
-    float s = clamp((r - 81.5) / 10.1, -1., 1.);
-    vec2 q = rot(t * .1) * p;
-    float swirl = fbm3(vec3(q * .028, t * .18), 4);
-    float swirl2 = fbm3(vec3(q * .05 + 3.1, t * .25), 3);
-    vec3 N = normalize(vec3(dir * s * .85 + (vec2(swirl, swirl2) - .5) * .25, sqrt(max(1. - .72 * s * s, .05))));
-    vec3 R = reflect(-V, N);
-    // İnce film kalınlığı ve bakış açısı renk paletinde ilerletir
-    float d = .3 + .9 * swirl + .12 * sin(a * 3. + t * .6) + .2 * swirl2;
-    vec3 film = iridium(d * (1.8 - .8 * N.z) + t * .05);
-    float hor = smoothstep(-.15, .55, R.y);
-    vec3 env = mix(vec3(.008, .008, .015), vec3(.22, .25, .32), hor);
-    float sweep = exp(-pow(angDist(a, sweepAng) * 2.6, 2.));
-    float spec = pow(max(dot(R, Ls), 0.), 50.);
-    vec3 visorCol = env * .2 + film * (.6 + .55 * hor + .9 * sweep) + vec3(spec) * 1.6;
-    visorCol *= .85 + .15 * smoothstep(1., .6, abs(s));
-
-    // Lastik conta
-    vec3 gasketCol = vec3(.02) + vec3(.12) * pow(max(dot(dir, vec2(-.5, .8)), 0.), 3.);
-
-    // Kabuk: vernikli tema rengi boya
-    float s2 = clamp((r - 96.7) / 3.3, -1., 1.);
-    vec3 N2 = normalize(vec3(dir * s2, sqrt(max(1. - s2 * s2, .04))));
-    vec3 R2 = reflect(-V, N2);
-    vec3 paint = u_accent * (.28 + .55 * (N2.y * .5 + .5));
-    paint += vec3(1.) * pow(max(dot(R2, normalize(vec3(-.4, .8, .55))), 0.), 24.) * .8;
-    paint += vec3(1.) * pow(max(dot(R2, Ls), 0.), 60.) * 1.4;
-
-    vec3 col = visorCol;
-    col = mix(col, gasketCol, gasket);
-    col = mix(col, paint, shell);
-    col = 1. - exp(-col * 1.35);
-    return vec4(col * m, m);
-}
-`;
-
-// 3) KARBON — 2x2 dimi dokuma karbon; dönen ışıkta liflerin yönüne göre damalar yer değiştirir, üstte derin vernik
+// 3) KARBON — 2/2 dimi dokuma: her lif demeti kendi eğriliğiyle ışığı ayrı yakalar; derin vernik, eloksal ve tırtıllı bilezikler
 const CARBON = `
 vec4 frame(vec2 p, float r, float a, float px) {
     float m = band(r, 71.5, 100., px);
-    if (m <= 0.) return vec4(0.);
+    float shadow = .32 * exp(-pow((r - 100.5) / 3.8, 2.)) * step(99.5, r);
+    if (m <= 0.) return vec4(0., 0., 0., shadow);
     float t = u_time;
     vec2 dir = p / r;
-    vec2 tang = vec2(-dir.y, dir.x);
 
-    float u = (a / TAU + .5) * 96.;
-    float v = (r - 71.5) * .19;
-    vec2 cell = floor(vec2(u, v));
-    vec2 f = fract(vec2(u, v));
-    float warp = step(mod(cell.x + cell.y, 4.), 1.5);
-    float across = mix(f.x, f.y, warp);
-    float bulge = sin(across * PI);
-    float fiber = .9 + .1 * sin(across * 60. + hash12(cell) * 6.);
+    // Dokuma: levhadan kesilmiş gibi düzlemsel; dimi çizgileri 45 derecede akar
+    mat2 M = rot(.06);
+    vec2 q = M * p / 2.55;
+    vec2 cell = floor(q), f = fract(q);
+    float k = mod(cell.x + cell.y, 4.), warp = 1. - step(1.5, k);
+    float l = mix((k - 2. + f.x) * .5, (k + f.y) * .5, warp);
+    float ac = mix(f.y, f.x, warp);
+    vec2 T2 = mix(vec2(1., 0.), vec2(0., 1.), warp) * M, B2 = mix(vec2(0., 1.), vec2(1., 0.), warp) * M;
+    float lod = smoothstep(.75, 1.7, px);
+    float tl = (l - .5) * .62 * (1. - lod), tb = (ac - .5) * .70 * (1. - lod);
+    vec3 N = normalize(vec3(T2 * tl + B2 * tb, 1.));
+    vec3 T = normalize(vec3(T2, -tl));
+    float id = hash12(mix(vec2(cell.x, 91.), vec2(37., cell.y), 1. - warp));
+    float fib = noise3(vec3(ac * 17., l * 1.3, id * 50.)) * .6 + noise3(vec3(ac * 41., l * 2., id * 90.)) * .4;
+    fib = mix(.55 + .9 * fib, 1., smoothstep(.22, .6, px));
 
-    // Küçük boyutlarda dokumanın titrememesi için ortalamaya geç
-    float lod = smoothstep(.9, 2.2, px);
-    bulge = mix(bulge, .64, lod);
-    fiber = mix(fiber, .9, lod);
-
-    vec2 T = mix(dir, tang, warp);
-    vec2 acrossDir = mix(tang, dir, warp);
-    vec3 Nw = normalize(vec3(acrossDir * cos(across * PI) * .55 * (1. - lod), 1.));
-
+    // Lif boyunca uzayan parlama (Kajiya-Kay): biri sabit ana ışık, biri dolaşan ışık
     float la = t * .55;
-    vec3 L = normalize(vec3(cos(la), sin(la), .75));
-    vec3 H = normalize(L + vec3(0., 0., 1.));
-    float TH = dot(T, H.xy);
-    float aniso = pow(sqrt(max(1. - TH * TH, 0.)), 22.);
-    float diff = max(dot(Nw, L), 0.);
+    vec3 col = vec3(.010, .011, .014);
+    vec3 H1 = normalize(vec3(-.42, .62, .66) + vec3(0., 0., 1.)), H2 = normalize(vec3(cos(la), sin(la), .55) + vec3(0., 0., 1.));
+    float d1 = dot(T, H1), d2 = dot(T, H2);
+    float s1 = pow(max(1. - d1 * d1, 0.), 26.) * (.35 + .65 * max(dot(N, H1), 0.));
+    float s2 = pow(max(1. - d2 * d2, 0.), 20.) * (.35 + .65 * max(dot(N, H2), 0.));
+    col += (vec3(.27, .29, .335) * s1 + vec3(.50, .52, .58) * s2) * fib;
+    // Her altıncı atkıda tema renginde metal tel
+    float thread = (1. - warp) * (1. - step(.5, mod(cell.y, 8.)));
+    col = mix(col, u_accent * u_accent * (.10 + 1.5 * s1 + 1.9 * s2) * fib, thread * .85 * (1. - .4 * lod));
+    float gap = smoothstep(0., .13, ac) * smoothstep(1., .87, ac) * smoothstep(0., .07, l) * smoothstep(1., .93, l);
+    col *= mix(mix(.10, 1., gap), .82, lod);
 
-    vec3 col = vec3(.035, .037, .042) * (.5 + .5 * diff) * fiber;
-    col += vec3(.36, .38, .43) * aniso * (.35 + .65 * bulge) * fiber;
-    float gap = smoothstep(0., .1, across) * smoothstep(1., .9, across);
-    col *= mix(.6, 1., mix(gap, 1., lod));
+    // Vernik: kubbeli kalın cam; geniş yansıma ve kenarda kırılan ışık
+    float s = clamp((r - 85.8) / 11.2, -1., 1.), bend = s * (.34 + .46 * s * s);
+    vec3 Nc = vec3(dir * bend, sqrt(1. - bend * bend)), R = 2. * Nc.z * Nc - vec3(0., 0., 1.);
+    float fr = .085 + .9 * pow(1. - Nc.z, 2.2);
+    col *= 1. - .35 * abs(s) * abs(s);
+    col += studio(R, t) * fr;
 
-    // Tema rengi ince çizgiler (verniğin altında)
-    float stripe = band(r, 73.4, 74.5, px) + band(r, 97.4, 98.5, px);
-    col = mix(col, u_accent * .95, clamp(stripe, 0., 1.) * .9);
-
-    // Vernik: kenarlarda kubbeleşen cam katman, uzun softbox yansıması ve keskin parlama
-    float s = clamp((r - 85.75) / 14.25, -1., 1.);
-    float edge = pow(abs(s), 5.);
-    vec3 Nc = normalize(vec3(dir * s * edge * 1.6, 1.));
-    vec3 R = reflect(vec3(0., 0., -1.), Nc);
-    float sb = exp(-pow((dot(R.xy, vec2(cos(la + 1.3), sin(la + 1.3))) - .12) * 8., 2.));
-    col += vec3(.85, .88, .95) * sb * .3;
-    col += vec3(.05, .055, .065) * smoothstep(-.6, .8, dot(dir, vec2(-.5, .85)));
-    col += vec3(1.) * pow(max(dot(R, L), 0.), 180.) * 1.4;
-    col += vec3(1.) * edge * .18 * smoothstep(-.3, .9, dot(dir, vec2(-.55, .83)));
-    col = 1. - exp(-col * 1.25);
-    return vec4(col * m, m);
+    // Bilezikler: içte tema renginde eloksal, dışta tırtıllı titanyum
+    float rimI = band(r, 71.5, 74.4, px), rimO = band(r, 97.0, 100., px);
+    col *= 1. - .75 * (box(r - 74.9, .5, .4) + box(r - 96.5, .5, .4));
+    col = mix(col, tube(dir, r - 72.95, 1.45, u_accent * u_accent * 1.15 + .05, t, px), rimI);
+    float kn = a / TAU * 150., kf = abs(fract(kn) - .5) * 2.;
+    float cut = mix(smoothstep(.10, .42, kf), .8, smoothstep(.35, .95, px));
+    vec3 ti = tube(normalize(dir + vec2(-dir.y, dir.x) * (fract(kn) - .5) * .55 * (1. - smoothstep(.35, .95, px))), r - 98.5, 1.5, vec3(.70, .72, .76), t, px);
+    col = mix(col, ti * mix(.25, 1., cut), rimO);
+    col = mix(col, tube(dir, r - 97.1, .45, vec3(.95), t, px), band(r, 96.65, 97.55, px));
+    col = 1. - exp(-col * 1.55);
+    return vec4(col * m, max(m, shadow));
 }
 `;
 
-// 4) NİTRO — titanyum nozul halkasından 24 egzoz jeti; jetlerde duran şok düğümleri (mach elmasları),
+// 4) NİTRO — ısıyla morarmış titanyum halkada 24 torna işi meme; jetlerde duran şok düğümleri (mach elmasları),
 //    gaz verildikçe uzayan alev ve geri tepme patlaması. Koyu duman halesi açık zeminde de ateşi okutur.
 const NITRO = `
 vec3 fireRamp(float x) {
-    vec3 c = mix(vec3(.45, .03, .02), mix(u_accent, vec3(1., .42, .08), .35), smoothstep(.0, .45, x));
-    return mix(c, vec3(1., .95, .82), smoothstep(.55, 1.1, x));
+    vec3 c = mix(vec3(.42, .02, .01), mix(u_accent * u_accent, vec3(1., .30, .03), .5), smoothstep(.0, .5, x));
+    c = mix(c, vec3(1., .66, .20), smoothstep(.42, .8, x));
+    return mix(c, vec3(1., .95, .82), smoothstep(.75, 1.25, x));
 }
 
 vec4 frame(vec2 p, float r, float a, float px) {
@@ -255,8 +293,8 @@ vec4 frame(vec2 p, float r, float a, float px) {
     vec2 dir = p / r;
 
     float smokeN = fbm3(vec3(dir * 3., r * .05 - t * .5), 3);
-    float back = band(r, 71.5, 100.5, px);
-    float halo = smoothstep(127., 99., r + (smokeN - .5) * 16.) * step(99.5, r) * .82;
+    float back = band(r, 71.5, 91.5, px);
+    float halo = smoothstep(127., 92., r + (smokeN - .5) * 16.) * step(90.5, r) * .80;
     float bA = max(back, halo);
     vec4 P = vec4(vec3(.03, .024, .032) * bA, bA);
 
@@ -264,18 +302,18 @@ vec4 frame(vec2 p, float r, float a, float px) {
     float ja = (a / TAU + .5) * NJ;
     float jid = floor(ja);
     float jf = fract(ja) - .5;
-    float q = r - 79.;
+    float q = r - 86.;
     float jr = hash12(vec2(jid, 3.1));
     float turb = fbm3(vec3(dir * 5., q * .07 - t * (1.6 + 2.4 * thr)), 4);
-    float lat = jf * TAU * r / NJ + (turb - .5) * max(q, 0.) * .2;
-    float len = (16. + 32. * thr) * (.8 + .4 * jr);
-    float width = 1.7 + max(q, 0.) * .24;
+    float lat = jf * TAU * r / NJ + (turb - .5) * max(q, 0.) * .42;
+    float len = (11. + 25. * thr) * (.8 + .4 * jr);
+    float width = 3.2 + max(q, 0.) * .13;
     float body = exp(-pow(lat / width, 2.)) * smoothstep(-1., 1.5, q);
     float temp = body * exp(-max(q, 0.) / len) * (.6 + .8 * turb) * (.65 + .55 * thr);
-    vec3 fire = fireRamp(temp * 1.25) * temp * 1.35;
+    vec3 fire = fireRamp(temp * 1.15) * temp * 1.55;
     float haze = exp(-max(q, 0.) / (len * .8)) * smoothstep(-1., 3., q) * turb * (.3 + .3 * thr);
-    fire += fireRamp(.35) * haze * .35;
-    vec3 core = vec3(.4, .6, 1.) * body * exp(-max(q, 0.) / 4.5) * (.7 + .8 * thr);
+    fire += vec3(.9, .16, .03) * haze * .30;
+    vec3 core = vec3(.22, .48, 1.) * exp(-pow(lat / (width * .6), 2.)) * smoothstep(-1., 1.5, q) * exp(-max(q, 0.) / (5. + 9. * thr)) * (.7 + .9 * thr);
 
     float spacing = 7. + 2.5 * thr;
     float k = q / spacing;
@@ -291,14 +329,39 @@ vec4 frame(vec2 p, float r, float a, float px) {
     P.rgb = P.rgb * (1. - maxc(E)) + E;
     P.a = max(P.a, maxc(E));
 
-    // Nozul: yanık titanyum halka, gazla birlikte kızaran dış kenar
-    float nozzle = band(r, 71.5, 79.5, px);
-    float s = clamp((r - 75.5) / 4., -1., 1.);
-    float shade = sqrt(max(1. - s * s, 0.));
-    vec3 ti = .55 + .45 * cos(TAU * (vec3(0., .33, .67) + (r - 71.5) * .07 + .12 * sin(a * 2. + t * .3) + .55));
-    vec3 nz = ti * (.18 + .55 * shade) + vec3(1.) * pow(max(dot(normalize(vec3(dir * s, shade + .01)), normalize(vec3(-.4, .7, .6))), 0.), 30.) * .6;
-    nz += vec3(1., .35, .08) * smoothstep(76., 79.5, r) * (.25 + .9 * thr + pop);
-    nz = 1. - exp(-nz * 1.3);
+    // Isı kalkanı: memelerin arkasındaki oluklu koyu çelik, ateşle içeriden aydınlanır
+    float x = jf * TAU * r / NJ, plate = band(r, 78.8, 90.2, px);
+    float rib = .5 + .5 * cos(x * 2.6);
+    vec3 pl = vec3(.055, .058, .068) * (.35 + .65 * rib) * (.6 + .8 * smoothstep(-.4, 1., dir.y));
+    pl += vec3(1., .34, .07) * exp(-x * x * .020) * smoothstep(82., 90.5, r) * (.10 + .42 * thr + .5 * pop);
+    pl = mix(pl, tube(dir, r - 90., .7, vec3(.75, .70, .72), t, px), band(r, 89.3, 90.7, px));
+    P = mix(P, vec4(1. - exp(-pl * 1.5), 1.), plate);
+
+    // Meme: konik ağızlı torna parça; ağzı akkor
+    float bh = r - 78.6, hw = 3.3 + bh * .20 + 1.1 * smoothstep(7.2, 8.6, bh);
+    float bell = band(x, -hw, hw, px) * band(r, 78.6, 87.4, px);
+    float bs = clamp(x / hw, -1., 1.) * .95;
+    vec2 tg = vec2(-dir.y, dir.x);
+    vec3 Nb = normalize(vec3(tg * bs + dir * .22, sqrt(1. - bs * bs)));
+    vec3 heat = temper(1. - bh / 8.5);
+    vec3 bc = studio(2. * Nb.z * Nb - vec3(0., 0., 1.), t) * mix(vec3(.90, .87, .85), heat, .75);
+    bc *= .55 + .45 * smoothstep(.0, .25, abs(fract(bh * .5) - .5));
+    bc += vec3(1., .42, .10) * smoothstep(5.5, 8.8, bh) * (.35 + 1.3 * thr + 1.5 * pop);
+    bc = mix(bc, vec3(1., .86, .62) * (.8 + 1.6 * thr), band(r, 86.7, 87.4, px) * band(x, -hw + .7, hw - .7, px));
+    P = mix(P, vec4(1. - exp(-bc * 1.4), 1.), bell);
+
+    // Manifold: yanık titanyum boru, memeler arasında cıvatalar
+    float nozzle = band(r, 71.5, 79.2, px);
+    vec3 ti = temper((r - 71.5) / 9.5 + .07 * sin(a * 3. + t * .3) + .08);
+    vec3 nz = tube(dir, r - 75.35, 3.85, mix(vec3(.92, .90, .88), ti, .82), t, px);
+    nz += vec3(1., .35, .08) * smoothstep(76.5, 79.2, r) * (.12 + .5 * thr + pop);
+    vec2 bp = vec2((fract(ja + .5) - .5) * TAU * r / NJ, r - 75.4);
+    float bd = length(bp), bolt = 1. - smoothstep(1.55 - px, 1.55 + px, bd);
+    vec3 Nh = vec3((tg * bp.x + dir * bp.y) * .52, 1.);
+    vec3 bo = studio(normalize(2. * normalize(Nh).z * normalize(Nh) - vec3(0., 0., 1.)), t) * smoothstep(.45, .75, bd) + vec3(.03);
+    nz *= 1. - .6 * (1. - smoothstep(1.5, 2.3, bd));
+    nz = mix(nz, bo, bolt);
+    nz = 1. - exp(-nz * 1.4);
     P = mix(P, vec4(nz, 1.), nozzle);
     return P;
 }
@@ -351,16 +414,18 @@ vec4 frame(vec2 p, float r, float a, float px) {
     P.rgb = P.rgb * (1. - maxc(E)) + E;
     P.a = max(P.a, maxc(E));
 
-    // Lastik: dönüşten bulanık sırt, sürtünmeden kızaran dış kenar
-    float tire = band(r, 71.5, 81., px);
-    float s = clamp((r - 76.25) / 4.75, -1., 1.);
-    float shade = sqrt(max(1. - s * s, 0.));
-    float blur = .5 + .5 * sin(a * 40. + t * 34.);
-    vec3 tc = vec3(.03) + vec3(.07) * shade + vec3(.04) * blur * shade;
-    tc += vec3(.35) * pow(max(dot(normalize(vec3(dir * s, shade + .01)), normalize(vec3(-.45, .75, .5))), 0.), 14.);
-    float hot = smoothstep(77.5, 81., r);
-    tc += mix(vec3(1., .2, .05), u_accent, .3) * hot * (.55 + .25 * sin(t * 7. + a * 3.));
-    tc = 1. - exp(-tc * 1.3);
+    // Lastik: slick yanak, dönüşten bulanık desen, sürtünmeden akkorlaşan omuz; içte cilalı jant kenarı
+    float tire = band(r, 71.5, 82.2, px);
+    float s = clamp((r - 77.8) / 4.6, -1., 1.) * .97;
+    vec3 Nt = vec3(dir * s, sqrt(1. - s * s));
+    float blur = .5 + .5 * sin(a * 48. + t * 34.), run = .5 + .5 * sin(a * 3. - t * 9.);
+    vec3 tc = vec3(.012, .012, .014) + studio(2. * Nt.z * Nt - vec3(0., 0., 1.), t) * (.055 + .05 * blur);
+    float groove = box(r - 75.6, .22, .16) + box(r - 77.4, .22, .16);
+    tc *= 1. - .8 * clamp(groove, 0., 1.);
+    float hot = smoothstep(77.2, 81.6, r);
+    tc += (mix(vec3(1., .16, .03), u_accent * u_accent, .25) * hot * hot * (.85 + .55 * run) + vec3(1., .75, .4) * pow(hot, 7.) * (.35 + .5 * run)) * (.75 + .25 * blur);
+    tc = mix(tc, tube(dir, r - 72.75, 1.25, vec3(.95, .96, 1.), t, px), band(r, 71.5, 74., px));
+    tc = 1. - exp(-tc * 1.4);
     P = mix(P, vec4(tc, 1.), tire);
     return P;
 }
@@ -369,50 +434,65 @@ vec4 frame(vec2 p, float r, float a, float px) {
 // 6) HİPER HIZ — avatarın kenarından dışarı fırlayan ışık çizgileri, renk ayrışması, dışa akan tünel halkaları
 //    ve periyodik boost şok dalgası. u_params.x: biriken yol (boost'ta hızlanır), .y: boost şiddeti, .z: şok evresi
 const HYPERSPEED = `
-float streaks(float rr, float a, float travel, float boost, float N, float seed, float wK) {
-    float x = (a / TAU + .5) * N;
-    float id = floor(x);
-    float fx = fract(x) - .5;
+// Bir ışık izi katmanı: parlak uç, arkasında üstel sönen kuyruk; ölçek perspektifle büyür
+vec2 streaks(float r, float a, float travel, float boost, float N, float seed, float wK, float px) {
+    float x = (a / TAU + .5) * N, id = floor(x), fx = fract(x) - .5;
     float h1 = hash12(vec2(id, 1. + seed)), h2 = hash12(vec2(id, 2. + seed)), h3 = hash12(vec2(id, 3. + seed));
-    float ph = fract(travel * (.25 + .5 * h1) + h2);
-    float head = 72. + 60. * ph * ph;
-    float L = (4. + 34. * ph) * (.6 + .8 * h3) * (1. + 1.8 * boost);
-    float along = smoothstep(head - L, head, rr) * (1. - smoothstep(head, head + 1.2, rr));
-    float w = (.35 + .6 * ph) * wK;
-    float lat = exp(-pow(fx * TAU * rr / N / w, 2.));
-    return along * lat * step(.15, h3) * (.4 + 1.4 * ph);
+    float ph = fract(travel * (.22 + .42 * h1) + h2), z = ph * ph;
+    float head = 73. + 56. * z, d = head - r;
+    float L = (3. + 26. * ph) * (.55 + .9 * h3) * (1. + 1.7 * boost);
+    float along = exp(-max(d, 0.) / L * 2.6) * (1. - smoothstep(-1.1 - 1.2 * ph, .5, -d));
+    float w = max((.22 + .62 * ph) * wK * (1. - .55 * clamp(d / L, 0., 1.)), px * .55);
+    float lx = (fx - (h1 - .5) * .5) * TAU * r / N;
+    float core = exp(-lx * lx / (w * w)), life = smoothstep(0., .12, ph) * (1. - smoothstep(.86, 1., ph)) * step(.22, h3);
+    float spark = exp(-(d * d * .25 + lx * lx) / (w * w * 1.9 + .3));
+    return vec2(core * along * (.35 + 1.5 * ph), spark * ph) * life;
 }
 
 vec4 frame(vec2 p, float r, float a, float px) {
-    float travel = u_params.x, boost = u_params.y, shock = u_params.z;
+    float travel = u_params.x, boost = u_params.y, shock = u_params.z, t = u_time;
+    vec2 dir = p / r;
     float base = band(r, 71.5, 100., px);
-    float halo = smoothstep(125., 99., r) * step(99.5, r) * .85;
+    float halo = smoothstep(126., 97., r) * step(99.5, r) * .86;
     float bA = max(base, halo);
-    vec3 bg = mix(vec3(.015, .02, .06), vec3(.07, .035, .13), smoothstep(72., 100., r));
-    float rings = pow(.5 + .5 * sin(log(r) * 70. - travel * 10.), 10.) * smoothstep(72., 86., r) * (1. - smoothstep(110., 124., r));
-    bg += (u_accent * .5 + vec3(.15, .2, .6) * .4) * rings * (.25 + .4 * boost);
-    bg += u_accent * .07 * smoothstep(90., 72., r);
+
+    // Tünel: derin lacivert-mor, içinden akan bulutsu ve halka dalgaları
+    float lr = log(r);
+    float neb = noise3(vec3(dir * 2.6, lr * 7. - travel * 1.1)) * .65 + noise3(vec3(dir * 6.5, lr * 16. - travel * 2.2)) * .35;
+    vec3 bg = mix(vec3(.010, .014, .045), vec3(.055, .022, .12), smoothstep(74., 104., r));
+    bg += (vec3(.06, .13, .55) * smoothstep(.42, .85, neb) + u_accent * u_accent * .45 * smoothstep(.55, .95, neb)) * (.55 + .8 * boost);
+    float rings = pow(.5 + .5 * sin(lr * 58. - travel * 9.), 14.) * smoothstep(73., 88., r) * (1. - smoothstep(106., 124., r));
+    bg += (u_accent * .5 + vec3(.12, .2, .6)) * rings * (.16 + .34 * boost);
     vec4 P = vec4(bg * bA, bA);
 
-    float ca = .006 + .022 * boost;
-    vec3 S = vec3(
-        streaks(r * (1. - ca), a, travel, boost, 150., 0., 1.),
-        streaks(r, a, travel, boost, 150., 0., 1.),
-        streaks(r * (1. + ca), a, travel, boost, 150., 0., 1.));
-    float S2 = streaks(r, a, travel * .7, boost, 64., 9., 2.2);
-    vec3 tint = mix(vec3(1.), u_accent * 1.5, .25 + .3 * boost);
-    vec3 E = S * tint * (1.5 + 1.5 * boost) + u_accent * S2 * (1. + boost);
+    // Üç derinlik: ince uzak yıldızlar, ana izler, kalın yakın izler; uçlar beyaz-mavi, kuyruklar tema renginde
+    vec2 s1 = streaks(r, a, travel * .75, boost, 210., 4., .55, px);
+    vec2 s2 = streaks(r, a, travel, boost, 116., 0., 1., px);
+    vec2 s3 = streaks(r, a, travel * 1.25, boost, 46., 9., 1.75, px);
+    vec3 hot = vec3(.86, .93, 1.), tail = u_accent * u_accent * 1.25 + .03;
+    vec3 E = mix(vec3(.45, .62, 1.), hot, .4) * s1.x * .8 + mix(tail, hot, clamp(s2.x * .62, 0., 1.)) * s2.x * (1.5 + 1.1 * boost)
+           + mix(tail, hot, clamp(s3.x * .40, 0., .9)) * s3.x * (.95 + .8 * boost);
+    E += hot * (s1.y * .6 + s2.y * 1.5 + s3.y * 1.1);
+    // Boost'ta kenarlarda mor-kırmızı renk ayrışması
+    E += vec3(.55, .05, .35) * streaks(r * (1. - .010 - .02 * boost), a, travel, boost, 116., 0., 1.4, px).x * (.25 + .5 * boost);
 
-    E += u_accent * exp(-pow((r - 72.6) / 1.6, 2.)) * (1.2 + 2.5 * boost);
-    E += vec3(1.) * exp(-pow((r - 72.2) / .6, 2.)) * (.5 + boost);
     if (shock >= 0. && shock < 1.) {
-        float sr = 100. + 30. * (1. - (1. - shock) * (1. - shock));
-        E += mix(vec3(1.), u_accent, .5) * exp(-pow((r - sr) / (1.2 + 3. * shock), 2.)) * (1. - shock) * 1.6;
+        float sr = 78. + 52. * (1. - (1. - shock) * (1. - shock)), k = (r - sr) / (1. + 3.4 * shock);
+        E += mix(vec3(.8, .9, 1.), u_accent, .45) * (exp(-k * k) + .35 * exp(-max(sr - r, 0.) * .16) * step(r, sr)) * (1. - shock) * 1.3;
     }
-    E = 1. - exp(-E * 1.2);
-    E *= 1. - smoothstep(118., 130., r);
+
+    // Portal: cilalı titanyum çember ve içinden sızan ışık
+    float g = max(r - 74.8, 0.);
+    E += (mix(u_accent, vec3(1.), .25) * exp(-g * .42) + u_accent * .5 * exp(-g * .11)) * (.55 + 1.25 * boost) * step(74., r);
+    E = 1. - exp(-E * 1.25);
+    E *= 1. - smoothstep(117., 129.5, r);
     P.rgb = P.rgb * (1. - maxc(E)) + E;
     P.a = max(P.a, maxc(E));
+    float rim = band(r, 71.5, 75., px);
+    if (rim > 0.) {
+        vec3 rc = tube(dir, r - 73.25, 1.75, vec3(.93, .95, 1.), t, px) + u_accent * smoothstep(73.6, 75., r) * (.5 + 1.2 * boost);
+        P = mix(P, vec4(1. - exp(-rc * 1.4), 1.), rim);
+    }
     return P;
 }
 `;
@@ -461,6 +541,8 @@ interface Renderer {
     canvas: HTMLCanvasElement;
     gl: WebGLRenderingContext;
     programs: Partial<Record<ShaderFrameId, ProgramInfo | null>>;
+    /** Çerçeve başına ölçülen GPU maliyeti: milyon piksel başına ms */
+    cost: Partial<Record<ShaderFrameId, number>>;
 }
 
 const VERTEX = 'attribute vec2 a_pos; void main() { gl_Position = vec4(a_pos, 0., 1.); }';
@@ -481,7 +563,7 @@ const getRenderer = (): Renderer | null => {
     gl.disable(gl.BLEND);
     // Bağlam kaybolursa bir sonraki karede yeniden kurulur
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); renderer = undefined; });
-    return (renderer = { canvas, gl, programs: {} });
+    return (renderer = { canvas, gl, programs: {}, cost: {} });
 };
 
 const compile = (gl: WebGLRenderingContext, type: number, source: string) => {
@@ -542,6 +624,29 @@ const renderShader = (r: Renderer, id: ShaderFrameId, size: number, s: ShaderSta
     return !gl.isContextLost();
 };
 
+// Çözünürlük: hızlı ekran kartında cihazın gerçek piksel yoğunluğu (en çok 1024), yavaşta 120 fps bütçesine sığan en büyük boy
+const MAX_SIZE = 1024;
+const GPU_BUDGET = 2.6;
+const pickSize = (canvas: HTMLCanvasElement, cost: number | undefined) => {
+    const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth;
+    const full = Math.min(MAX_SIZE, Math.round(w * Math.min(dpr, 3)));
+    const safe = Math.min(560, Math.round(w * Math.min(dpr, 1.75)));
+    if (cost === undefined) return safe;
+    return Math.max(Math.min(safe, full), Math.min(full, Math.round(Math.sqrt(GPU_BUDGET / Math.max(cost, 0.01)) * 1000 / 16) * 16));
+};
+
+// Çizimi bitirmeye zorlayıp gerçek GPU süresini ölçer (yalnızca ilk birkaç karede; en iyi sonuç geçerlidir)
+const probe = new Uint8Array(4);
+const measure = (r: Renderer, id: ShaderFrameId, size: number, s: ShaderState) => {
+    const { gl } = r;
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, probe);
+    const t0 = performance.now();
+    renderShader(r, id, size, s);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, probe);
+    const ms = (performance.now() - t0) / (size * size / 1e6);
+    r.cost[id] = Math.min(r.cost[id] ?? Infinity, ms);
+};
+
 // WebGL yoksa: tema renginde sade bir halka
 const drawFallback = (ctx: CanvasRenderingContext2D, size: number, accent: RGB) => {
     const k = size / 260;
@@ -562,15 +667,15 @@ export const mountShaderFrame = (canvas: HTMLCanvasElement, id: ShaderFrameId): 
     if (!ctx) return () => {};
     const def = DEFS[id];
     const state: ShaderState = { t: 0, accent: readAccent(canvas, ctx), params: [0, 0, -1, 0] };
-    let frames = 0;
+    let frames = 0, probes = 0;
 
     const draw = () => {
-        // Shader maliyeti piksel sayısıyla büyür: yoğunluk 1.75x ile ve kenar 560 pikselle sınırlı
-        const size = Math.min(560, Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 1.75)));
+        const r = getRenderer();
+        const size = pickSize(canvas, probes >= 4 ? r?.cost[id] : undefined);
         if (!size) return;
         if (canvas.width !== size) { canvas.width = size; canvas.height = size; }
         ctx.clearRect(0, 0, size, size);
-        const r = getRenderer();
+        if (r && probes < 4) { if (probes > 0) measure(r, id, size, state); probes++; }
         if (!r || !renderShader(r, id, size, state)) {
             drawFallback(ctx, size, state.accent);
             return;
