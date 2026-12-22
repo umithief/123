@@ -1,3 +1,85 @@
+# Motonom Flutter paketi
+
+| Dosya | İçerik |
+| --- | --- |
+| `achievement_frames.dart` + `assets/frames3d/` | Başarım serisi: dört animasyonlu profil çerçevesi |
+| `achievement_badge.dart` | Başarım rozetleri |
+| `rank_emblem.dart` | Rütbe amblemleri |
+
+Hiçbiri ek paket istemez, yalnızca Flutter SDK kullanır.
+
+---
+
+# Başarım çerçeveleri (Flutter)
+
+Gece Devriyesi, Kıtalararası Gezgin, Kardeşlik Bağı ve Apex Koleksiyoneri. Flutter 3.10 veya üstü gerekir.
+
+## Kurulum
+
+1. Zip paketini açıp içindeki `lib` ve `assets` klasörlerini projenin köküne kopyala. Dosyalar `lib/widgets/` ve
+   `assets/frames3d/` altına yerleşir (32 WebP, ~3,5 MB). Depodan alıyorsan aynı yerlere elle koy.
+2. `pubspec.yaml` dosyasına ekle, sonra `flutter pub get` çalıştır:
+
+```yaml
+flutter:
+  assets:
+    - assets/frames3d/
+```
+
+Uygulama açıkken eklediysen tamamen kapatıp yeniden başlat; yeni görseller hot reload ile gelmez.
+
+## Kullanım
+
+```dart
+import 'widgets/achievement_frames.dart';
+
+AchievementFrame(
+  frame: AchievementFrameId.nightPatrol, // worldTour, brotherhood, apexCollector
+  size: 140,                             // çerçevenin dış kutusu; avatar bunun %71'i
+  child: Image.network(user.photoUrl, fit: BoxFit.cover),
+)
+```
+
+Kayıtlı seçimi göstermek (web uygulamasıyla aynı kimlikler: `night-patrol`, `world-tour`, `brotherhood`, `apex-collector`):
+
+```dart
+final frame = achievementFrameFromKey(user.profileFrame);
+if (frame != null) AchievementFrame(frame: frame, size: 140, child: avatar)
+```
+
+Kilit ve seçim listesi (başarım adları `achievementMotifs` haritasındakilerle aynı yazılır):
+
+```dart
+for (final f in achievementFrames)
+  ListTile(
+    leading: AchievementFrame(frame: f.id, size: 64, animate: false, child: avatar),
+    title: Text(f.achievement),
+    subtitle: Text(f.description),
+    enabled: isAchievementFrameUnlocked(f.id, user.achievements, isAdmin: user.isAdmin),
+  )
+```
+
+## Bilmen gerekenler
+
+- Süsler ve ışıklar kutunun her yanından %15 taşar. Çevrede boşluk bırak; çerçeveyi saran widget kırpmasın
+  (`ListView` ya da `Card` kenarında kesiliyorsa `clipBehavior: Clip.none` ver ya da iç boşluğu artır).
+- Renkler sabittir, uygulamanın tema rengini almaz. Açık ve koyu temada ayrı ayar gerekmez.
+- Aynı çerçeveyi gösteren bütün avatarlar görselleri paylaşır. Küçük boyutlarda görseller yarı çözünürlükte açılır
+  (çerçeve başına 3-8 MB bellek, büyük profil görünümünde 11-33 MB).
+- İlk açılışta beklemesin istersen: `AchievementFrame.preload(AchievementFrameId.nightPatrol)`.
+- Uzun listelerde `animate: false` ver; çerçeve tek kare olarak durur. Cihazda "animasyonları azalt" açıksa bu kendiliğinden olur.
+- Görselleri başka klasöre koyarsan `main()` içinde `AchievementFrame.assetRoot = 'assets/baska/';` yaz.
+
+120 Hz: animasyon ekranın yenileme hızında akar. iPhone Pro için `ios/Runner/Info.plist` içinde
+`CADisableMinimumFrameDurationOnPhone` değeri `true` olmalı (yeni Flutter projelerinde hazır gelir). Bazı Android
+telefonlar uygulamaları 60 Hz'de tutar; gerekirse `flutter_displaymode` paketiyle yüksek hız istenir.
+Akıcılığı `flutter run --profile` ile gerçek telefonda ölç; debug modu her zaman daha yavaştır.
+
+Not: Çizim kodu, Flutter'ın da kullandığı Skia motorunda çalıştırılıp web sürümüyle karşılaştırıldı. Widget ise Flutter'da
+derlenip denenmedi. Derleme hatası çıkarsa hata mesajını gönder, düzelteyim.
+
+---
+
 # Motonom başarım rozetleri (Flutter)
 
 `achievement_badge.dart` dosyasını projende örneğin `lib/widgets/achievement_badge.dart` olarak kaydet.

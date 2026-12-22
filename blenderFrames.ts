@@ -1197,14 +1197,14 @@ const nightPatrol: FrameDef<NightState> = {
             if (k > 0.05) glint4(ctx, x, y, r * (0.16 + 0.22 * k), k, 0, [205, 226, 255]);
         }
         // kayan yıldız
-        ctx.lineCap = 'round';
+        ctx.lineCap = 'butt';
         for (const m of s.meteors) {
             const p = m.age / m.life, head = m.a + m.dir * 46 * p, al = Math.sin(p * Math.PI);
-            for (let j = 0; j < 9; j++) {
-                const a0 = head - m.dir * j * 2.1, k = 1 - j / 9;
-                ctx.strokeStyle = `rgba(214,232,255,${0.75 * al * k * k})`;
-                ctx.lineWidth = 0.4 + 1.3 * k;
-                ctx.beginPath(); ctx.arc(0, 0, m.r, -a0 * DEG, -(a0 - m.dir * 2.1) * DEG, m.dir > 0); ctx.stroke();
+            for (let j = 0; j < 12; j++) {
+                const a0 = head - m.dir * j * 1.6, k = 1 - j / 12;
+                ctx.strokeStyle = `rgba(214,232,255,${0.85 * al * k * k})`;
+                ctx.lineWidth = 0.3 + 1.3 * k;
+                ctx.beginPath(); ctx.arc(0, 0, m.r, -a0 * DEG, -(a0 - m.dir * 1.6) * DEG, m.dir < 0); ctx.stroke();
             }
             const [hx, hy] = polar(head, m.r);
             bloom(ctx, hx, hy, 5, [200, 225, 255], 0.85 * al);
