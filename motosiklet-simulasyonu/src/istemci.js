@@ -1,11 +1,11 @@
 // İstemci girişi. SSG HTML'ini aynı render fonksiyonlarıyla canlandırır.
 // - Adreste ?a=/?b= yoksa SSG çıktısı olduğu gibi kalır (varsayılan durum zaten çizili).
 // - Adreste parametre varsa araç bölümü aynı aracIcerik() ile yeniden çizilir (SSG ile birebir aynı işaretleme).
-// - Faz 2 (yaris.js) yalnızca "Simülasyonu başlat" tıklanınca dinamik import ile yüklenir.
+// - Sürüş simülasyonu (oyun/oyun.js) yalnızca "Simülasyonu başlat" tıklanınca dinamik import ile yüklenir.
 import MODELLER from './veri-istemci.js';
 import {
   durumOku, aracIcerik, sonucHtml, yakitSonucHtml, paylasHtml, modelSecenekleri, sayacMetni,
-  paylasimSorgusu, paylasimUrl, modelBul,
+  paylasimSorgusu, paylasimUrl, modelBul, beklenenHtml, girdilerHtml, kosulOzeti, KOSUL_ALANLARI,
 } from './sayfa.js';
 import { YOL } from './icerik.js';
 
@@ -33,12 +33,13 @@ if (arac) {
     sonucBolgesi().innerHTML = sonucHtml(MODELLER, durum);
     $('msim-yakit-sonuc').innerHTML = yakitSonucHtml(MODELLER, durum);
     $('msim-paylas').innerHTML = paylasHtml(durum);
-    yaris?.modelleriAyarla(modelBul(MODELLER, durum.a), modelBul(MODELLER, durum.b));
+    simModelCiz();
+    oyun?.modelleriAyarla(modelBul(MODELLER, durum.a), modelBul(MODELLER, durum.b));
   }
   function listeyiCiz(slot) {
     const f = durum.filtre[slot];
     $(`msim-${slot}-model`).innerHTML = modelSecenekleri(MODELLER, slot, f, durum[slot]);
-    $(`msim-${slot}-sayac`).textContent = sayacMetni(MODELLER, f);
+    $(`msim-${slot}-sayac`).textContent = sayacMetni(MODELLER, f, durum[slot]);
   }
 
   arac.addEventListener('input', (e) => {
@@ -85,20 +86,47 @@ if (arac) {
     }
   });
 
-  // ------------------------------------------------------------ Faz 2: tembel yükleme
-  let yaris = null;
+  // ------------------------------------------------------------ sürüş simülasyonu: ayarlar (ana pakette)
+  const ayarForm = $('msim-ayar');
+  function simModelCiz() {
+    $('msim-beklenen').innerHTML = beklenenHtml(MODELLER, durum);
+    $('msim-girdiler').innerHTML = girdilerHtml(MODELLER, durum);
+  }
+  if (q.has('a') || q.has('b')) simModelCiz();
+
+  function ayarOku() {
+    const f = ayarForm.elements; const k = durum.ayar.kosul;
+    durum.ayar = { tur: f.tur.value, surus: f.surus.value, oto: f.oto.checked, kosul: { ...k, zemin: f.zemin.value } };
+    for (const [ad, , , , , yaz] of KOSUL_ALANLARI) {
+      const v = Number(f[ad].value); const metin = yaz(v);
+      durum.ayar.kosul[ad] = v; $(`msim-k-${ad}-deger`).textContent = metin; f[ad].setAttribute('aria-valuetext', metin);
+    }
+    f.oto.disabled = durum.ayar.surus === 'izle';
+    $('msim-kosul-ozet').textContent = kosulOzeti(durum.ayar.kosul);
+    $('msim-beklenen').innerHTML = beklenenHtml(MODELLER, durum);
+  }
+  ayarForm?.addEventListener('input', ayarOku);
+  ayarForm?.addEventListener('change', () => { ayarOku(); oyun?.ayarla(durum.ayar); });
+  ayarForm?.addEventListener('submit', (e) => e.preventDefault());
+
+  // ------------------------------------------------------------ oyun: tembel yükleme
+  let oyun = null;
   const baslat = $('msim-baslat');
-  const sahne = $('msim-sahne');
   baslat?.addEventListener('click', async () => {
     const durumEl = $('msim-sahne-durum');
+    const raporKap = $('msim-rapor');
     baslat.disabled = true;
     durumEl.textContent = 'Simülasyon yükleniyor…';
+    // Raporun yeri tıklama anında ayrılır; koşu bitince sayfa kaymaz.
+    raporKap.classList.add('msim-rapor--acik');
+    raporKap.innerHTML = '<div class="msim-rapor__bos">Koşu raporu, yarış bitince burada görünür.</div>';
     try {
-      const mod = await import('./yaris.js');
-      yaris = mod.baslat(sahne, { A: modelBul(MODELLER, durum.a), B: modelBul(MODELLER, durum.b) });
-      window.__msimYaris = yaris; // testler için
+      const mod = await import('./oyun/oyun.js');
+      oyun = mod.baslat($('msim-sahne'), { A: modelBul(MODELLER, durum.a), B: modelBul(MODELLER, durum.b), ayar: durum.ayar, raporKap });
+      window.__msimOyun = oyun; // testler için
     } catch (err) {
       baslat.disabled = false;
+      raporKap.classList.remove('msim-rapor--acik'); raporKap.innerHTML = '';
       durumEl.textContent = 'Simülasyon yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.';
     }
   });

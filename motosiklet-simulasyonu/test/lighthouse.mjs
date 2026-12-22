@@ -18,10 +18,11 @@ fs.mkdirSync(CIKTI, { recursive: true });
 const sunucu = await sunucuBaslat();
 const url = `http://127.0.0.1:${sunucu.port}/motosiklet-simulasyonu`;
 const chrome = await chromeLauncher.launch({ chromePath: chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox', '--disable-gpu'] });
+const SECILI = process.argv[2] || ''; // node test/lighthouse.mjs [mobil|masaustu]
 const ozet = {};
 let basarisiz = false;
 try {
-  for (const [ad, config] of [['mobil', undefined], ['masaustu', desktopConfig]]) {
+  for (const [ad, config] of [['mobil', undefined], ['masaustu', desktopConfig]].filter(([x]) => !SECILI || x === SECILI)) {
     const skorlar = [];
     let son;
     for (let i = 0; i < 3; i++) { // 3 koşu; medyan raporlanır
@@ -41,10 +42,10 @@ try {
     fs.writeFileSync(path.join(CIKTI, `lighthouse-${ad}.json`), JSON.stringify(son, null, 1));
     console.log(ad, JSON.stringify(ozet[ad]));
   }
-  if (ozet.mobil.performans < 90) { basarisiz = true; console.log('✗ Mobil performans 90 altında'); }
+  if (ozet.mobil?.performans < 90) { basarisiz = true; console.log('✗ Mobil performans 90 altında'); }
 } finally {
   await chrome.kill();
   await sunucu.kapat();
 }
-fs.writeFileSync(path.join(CIKTI, 'lighthouse-ozet.json'), JSON.stringify(ozet, null, 2) + '\n');
+fs.writeFileSync(path.join(CIKTI, `lighthouse-ozet${SECILI && '-' + SECILI}.json`), JSON.stringify(ozet, null, 2) + '\n');
 process.exit(basarisiz ? 1 : 0);

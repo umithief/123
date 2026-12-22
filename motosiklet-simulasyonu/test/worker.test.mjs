@@ -41,11 +41,14 @@ test('sayfa, JS/CSS ve veri dosyası build çıktısıyla birebir aynı', async 
   for (const [yol, dosya] of ciktilar) {
     const r = await iste(yol);
     assert.equal(r.status, 200, yol);
-    assert.equal(await r.text(), fs.readFileSync(path.join(OUT, 'site', dosya), 'utf8'), yol);
+    assert.ok(Buffer.from(await r.arrayBuffer()).equals(fs.readFileSync(path.join(OUT, 'site', dosya))), yol);
     assert.equal(r.headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains; preload');
     assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN');
   }
   assert.equal((await iste('/motosiklet-simulasyonu')).headers.get('content-type'), 'text/html; charset=utf-8');
+  const gorsel = fs.readdirSync(path.join(OUT, 'site/assets')).filter((f) => f.endsWith('.webp'));
+  assert.equal(gorsel.length, 1);
+  assert.equal((await iste('/assets/' + gorsel[0])).headers.get('content-type'), 'image/webp');
   const js = fs.readdirSync(path.join(OUT, 'site/assets')).find((f) => f.endsWith('.js'));
   assert.equal((await iste('/assets/' + js)).headers.get('cache-control'), 'public, max-age=31536000, immutable');
   assert.deepEqual(originIstekleri, [], 'gömülü dosyalar için origin çağrılmamalı');

@@ -2,42 +2,19 @@
 // Aynı modül Node'da (SSG ve birim testleri) ve tarayıcıda çalışır; sonuçlar her iki ortamda
 // birebir aynıdır (Intl kullanılmaz, sayı biçimi elle yapılır).
 
-/**
- * Faz 1 fizik modeli sabitleri. Hepsi varsayımdır; sayfadaki "Nasıl hesaplıyoruz?" bölümü
- * bu değerleri aynen açıklar. Değiştirirseniz sayfa metnini ve testleri de güncelleyin.
- */
-export const SABITLER = Object.freeze({
-  g: 9.81, //                 yerçekimi ivmesi, m/s²
-  surucuKg: 75, //            sürücü + ekipman, kg
-  aktarmaVerimi: 0.9, //      krank gücünün tekerleğe ulaşan payı (zincir/kayış + şanzıman)
-  ortalamaGucOrani: 0.85, //  hızlanma boyunca kullanılan ortalama güç / tepe güç (vites geçişleri, güç eğrisi)
-  cekisKatsayisi: 0.85, //    kalkışta en fazla ivme = 0,85 g (lastik tutuşu ve ön tekerin kalkması sınırı)
-  havaYogunlugu: 1.2, //      kg/m³ (deniz seviyesi, ~20 °C)
-  cdA: 0.45, //               sürükleme katsayısı × ön alan, m² (motosiklet + sürücü)
-  yuvarlanma: 0.015, //       lastik yuvarlanma direnci katsayısı
-  yakitYogunlugu: 0.745, //   benzin, kg/L (yalnızca kuru ağırlığa yakıt eklerken)
-  adim: 0.002, //             sayısal entegrasyon adımı, s
-  sinirSure: 60, //           bu sürede 100 km/s'ye ulaşılamazsa "ulaşamıyor" sayılır, s
-});
+import { VARSAYIM, BIRIM, gucKw, sayiMi, aracKur, KOSUL } from './sim/arac.js';
+import { hazirla, idealKosu } from './sim/dinamik.js';
 
-export const BIRIM = Object.freeze({ PS_KW: 0.73549875, KW_HP: 1.34102209 });
+export { VARSAYIM, BIRIM, gucKw, KOSUL };
+
+/** Bu sürede 100 km/s'ye ulaşılamazsa "ulaşamıyor" yazılır, s */
+export const YUZ_SINIRI = 40;
 
 /** Karayolları Trafik Yönetmeliği md. 75/1-c: gücü 35 kW'ı ve güç/ağırlık oranı 0,2'yi geçmeyen. */
 export const A2 = Object.freeze({ maxKw: 35, maxKwKg: 0.2 });
 
-const HEDEF_HIZ = 100 / 3.6; // m/s
-
-const sayiMi = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
-
-/** Motor gücü (kW). Üretici kW yayımladıysa o; yalnızca beygir (PS) varsa çevrilir ve `yaklasik` işaretlenir. */
-export function gucKw(m) {
-  if (sayiMi(m?.guc_kw)) return { kw: m.guc_kw, yaklasik: false };
-  if (sayiMi(m?.guc_hp)) return { kw: m.guc_hp * BIRIM.PS_KW, yaklasik: true };
-  return null;
-}
-
 /** Hesapta kullanılan toplam kütle (motosiklet + sürücü, kuru ağırlıkta yakıt eklenir). */
-export function toplamKutle(m, s = SABITLER) {
+export function toplamKutle(m, s = VARSAYIM) {
   if (!sayiMi(m?.agirlik_kg)) return null;
   let kg = m.agirlik_kg + s.surucuKg;
   let yakitEklendi = false;
@@ -48,43 +25,38 @@ export function toplamKutle(m, s = SABITLER) {
   return { kg, yakitEklendi, kuru: m.agirlik_tipi === 'kuru' };
 }
 
-/** Güç/ağırlık oranı: motosiklet ağırlığına göre (sürücü hariç). */
+/** Güç/ağırlık oranı: motosiklet ağırlığına göre (sürücü hariç). bg = metrik beygir (PS). */
 export function gucAgirlik(m) {
   const g = gucKw(m);
   if (!g || !sayiMi(m?.agirlik_kg)) return null;
   const kwKg = g.kw / m.agirlik_kg;
-  return { kwKg, hpKg: kwKg * BIRIM.KW_HP, yaklasik: g.yaklasik };
+  return { kwKg, bgKg: kwKg / BIRIM.PS_KW, yaklasik: g.yaklasik };
 }
 
-/**
- * 0-100 km/s için sayısal çözüm:
- *   dv/dt = min(μ·g, η·k·P / (m·v)) − (½·ρ·CdA·v² + Crr·m·g) / m
- * @returns {number|null} saniye; 100 km/s'ye ulaşılamıyorsa null
- */
-export function sifirYuzSure(kw, kutleKg, s = SABITLER) {
-  if (!sayiMi(kw) || !sayiMi(kutleKg)) return null;
-  const P = kw * 1000 * s.aktarmaVerimi * s.ortalamaGucOrani;
-  const aMax = s.cekisKatsayisi * s.g;
-  let v = 0;
-  let t = 0;
-  while (v < HEDEF_HIZ) {
-    const aMotor = v > 0 ? Math.min(aMax, P / (kutleKg * v)) : aMax;
-    const aDirenc = (0.5 * s.havaYogunlugu * s.cdA * v * v) / kutleKg + s.yuvarlanma * s.g;
-    const a = aMotor - aDirenc;
-    if (a <= 1e-4) return null; // güç, dirence yetmiyor: 100 km/s'ye ulaşılamaz
-    v += a * s.adim;
-    t += s.adim;
-    if (t > s.sinirSure) return null;
+/** Simülasyon aracı: `m.ek` ek sürüş verisidir (devirler, şanzıman, lastik…). Güç ya da ağırlık yoksa null. */
+export const aracHazirla = (m, kosul) => hazirla(aracKur(m, m?.ek, kosul));
+
+/** Tahmini 0-100 km/s: simülasyondaki kusursuz koşunun süresi (75 kg sürücü, kuru düz yol, rüzgârsız). */
+export function sifirYuz(m) {
+  const arac = aracHazirla(m);
+  if (!arac) return null;
+  const saniye = idealKosu(arac, { hizlar: [100], mesafeler: [], sinir: YUZ_SINIRI }).hiz[100] ?? null;
+  return { saniye, ulasamaz: saniye === null, yaklasik: arac.yaklasik };
+}
+
+/** Yarış türleri: '100' (0-100 km/s), '400', '1000' (metre) */
+export const TURLER = Object.freeze([['100', '0-100 km/s'], ['400', '400 m'], ['1000', '1000 m']]);
+
+/** Seçilen yarış ve koşullarda kusursuz sürüşle beklenen sonuç: { t (s), v (km/s) } | null */
+export function beklenen(m, tur, kosul) {
+  const arac = aracHazirla(m, kosul);
+  if (!arac) return null;
+  if (tur === '100') {
+    const t = idealKosu(arac, { hizlar: [100], mesafeler: [], sinir: YUZ_SINIRI }).hiz[100];
+    return { t: t ?? null, v: 100 };
   }
-  return t;
-}
-
-export function sifirYuz(m, s = SABITLER) {
-  const g = gucKw(m);
-  const k = toplamKutle(m, s);
-  if (!g || !k) return null;
-  const saniye = sifirYuzSure(g.kw, k.kg, s);
-  return { saniye, ulasamaz: saniye === null, yaklasik: g.yaklasik };
+  const s = idealKosu(arac, { hizlar: [], mesafeler: [Number(tur)], sinir: 180 });
+  return { t: s.mesafe[tur] ?? null, v: s.cizgi[tur] ?? null };
 }
 
 /** Bir depoyla menzil (km) = depo (L) ÷ tüketim (L/100 km) × 100 */
@@ -131,7 +103,7 @@ export function yakitMaliyeti(m, km, litreFiyati, gidisDonus = false) {
 
 /** Karşılaştırma satırları: yön 1 = büyük daha iyi, -1 = küçük daha iyi, 0 = karşılaştırılmaz. */
 export const KARSILASTIRMA = Object.freeze({
-  cc: 0, guc: 1, tork: 1, agirlik: -1, hpKg: 1, sifirYuz: -1, depo: 1, tuketim: -1, menzil: 1, maliyet: -1,
+  cc: 0, guc: 1, tork: 1, agirlik: -1, bgKg: 1, sifirYuz: -1, depo: 1, tuketim: -1, menzil: 1, maliyet: -1,
 });
 
 /** İki değerden hangisinin daha iyi olduğunu döndürür: 'a' | 'b' | null (eşit / eksik / karşılaştırılmaz) */

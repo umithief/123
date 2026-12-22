@@ -1,0 +1,1044 @@
+{
+ "surum": 1,
+ "aciklama": "Sürüş simülasyonunun ek girdileri. Değerler üreticinin / resmi TR distribütörünün sayfasından okunmuştur; sayfada olmayan alan null’dır ve simülasyonda varsayımla doldurulur.",
+ "alan_notlari": {
+  "kategori": "Resmi sitedeki ürün kategorisi (URL yolu). Suzuki sayfalarında kategori olmadığı için editör sınıflamasıdır.",
+  "son_hiz_kms": "Üreticinin yayımladığı azami hız; alt_sinir: true ise \"üzerinde\" ifadesiyle verilmiştir. Yalnızca fizik modelini doğrulamak için kullanılır."
+ },
+ "modeller": [
+  {
+   "id": "bmw-c-400-gt",
+   "kategori": "urban_mobility",
+   "guc_devri": 7500,
+   "tork_devri": 5750,
+   "sanziman": "cvt",
+   "vites": null,
+   "silindir": 1,
+   "dingil_mm": 1565,
+   "sele_mm": 765,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 15
+   },
+   "arka_lastik": {
+    "genislik": 150,
+    "oran": 70,
+    "jant": 14
+   },
+   "son_hiz_kms": {
+    "deger": 129,
+    "alt_sinir": false
+   },
+   "kaynak_url": "https://www.bmw-motorrad.com.tr/tr/models/urban_mobility/bmw-c400gt/technicaldata.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "bmw-c-400-x",
+   "kategori": "urban_mobility",
+   "guc_devri": 7500,
+   "tork_devri": 5750,
+   "sanziman": "cvt",
+   "vites": null,
+   "silindir": 1,
+   "dingil_mm": 1560,
+   "sele_mm": 775,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 15
+   },
+   "arka_lastik": {
+    "genislik": 150,
+    "oran": 70,
+    "jant": 14
+   },
+   "son_hiz_kms": {
+    "deger": 129,
+    "alt_sinir": false
+   },
+   "kaynak_url": "https://www.bmw-motorrad.com.tr/tr/models/urban_mobility/bmw-c400x/technicaldata.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "bmw-f-450-gs",
+   "kategori": "adventure",
+   "guc_devri": 8750,
+   "tork_devri": 6750,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1465,
+   "sele_mm": 845,
+   "on_lastik": {
+    "genislik": 100,
+    "oran": 90,
+    "jant": 19
+   },
+   "arka_lastik": {
+    "genislik": 130,
+    "oran": 80,
+    "jant": 17
+   },
+   "son_hiz_kms": {
+    "deger": 165,
+    "alt_sinir": false
+   },
+   "kaynak_url": "https://www.bmw-motorrad.com.tr/tr/models/adventure/f450gs/technicaldata.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "bmw-f-800-gs",
+   "kategori": "adventure",
+   "guc_devri": 6750,
+   "tork_devri": 6750,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1556,
+   "sele_mm": 815,
+   "on_lastik": {
+    "genislik": 110,
+    "oran": 80,
+    "jant": 19
+   },
+   "arka_lastik": {
+    "genislik": 150,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": {
+    "deger": 190,
+    "alt_sinir": false
+   },
+   "kaynak_url": "https://www.bmw-motorrad.com.tr/tr/models/adventure/f800gs/technicaldata.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "bmw-f-900-gs",
+   "kategori": "adventure",
+   "guc_devri": 8500,
+   "tork_devri": 6750,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1585,
+   "sele_mm": 870,
+   "on_lastik": {
+    "genislik": 90,
+    "oran": 90,
+    "jant": 21
+   },
+   "arka_lastik": {
+    "genislik": 150,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": {
+    "deger": 200,
+    "alt_sinir": true
+   },
+   "kaynak_url": "https://www.bmw-motorrad.com.tr/tr/models/adventure/f900gs/technicaldata.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "bmw-f-900-r",
+   "kategori": "roadster",
+   "guc_devri": 8500,
+   "tork_devri": 6750,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1514,
+   "sele_mm": 815,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 180,
+    "oran": 55,
+    "jant": 17
+   },
+   "son_hiz_kms": {
+    "deger": 201,
+    "alt_sinir": true
+   },
+   "kaynak_url": "https://www.bmw-motorrad.com.tr/tr/models/roadster/f900r/technicaldata.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-adv350",
+   "kategori": "big-scooter",
+   "guc_devri": 7500,
+   "tork_devri": 5250,
+   "sanziman": "cvt",
+   "vites": null,
+   "silindir": 1,
+   "dingil_mm": 1520,
+   "sele_mm": 795,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 15
+   },
+   "arka_lastik": {
+    "genislik": 140,
+    "oran": 70,
+    "jant": 14
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/big-scooter/honda-adv350/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-cb125f",
+   "kategori": "naked",
+   "guc_devri": 7500,
+   "tork_devri": 6000,
+   "sanziman": "manuel",
+   "vites": 5,
+   "silindir": 1,
+   "dingil_mm": 1285,
+   "sele_mm": 790,
+   "on_lastik": {
+    "genislik": 80,
+    "oran": 100,
+    "jant": 18
+   },
+   "arka_lastik": {
+    "genislik": 100,
+    "oran": 80,
+    "jant": 18
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/naked/honda-cb125f/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-cb500-hornet",
+   "kategori": "naked",
+   "guc_devri": 8600,
+   "tork_devri": 6500,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1410,
+   "sele_mm": 785,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 160,
+    "oran": 60,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/naked/honda-cb500-hornet/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-cb650r",
+   "kategori": "naked",
+   "guc_devri": 12000,
+   "tork_devri": 9500,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 4,
+   "dingil_mm": 1450,
+   "sele_mm": 810,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 180,
+    "oran": 55,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/naked/honda-cb650r/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-cb750-hornet",
+   "kategori": "naked",
+   "guc_devri": 9500,
+   "tork_devri": 7250,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1420,
+   "sele_mm": 795,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 160,
+    "oran": 60,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/naked/honda-cb750-hornet/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-cbr500r",
+   "kategori": "supersport",
+   "guc_devri": 8600,
+   "tork_devri": 6500,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1410,
+   "sele_mm": 785,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 160,
+    "oran": 60,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/supersport/honda-cbr500r/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-cbr650r",
+   "kategori": "supersport",
+   "guc_devri": 12000,
+   "tork_devri": 9500,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 4,
+   "dingil_mm": 1450,
+   "sele_mm": 810,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 180,
+    "oran": 55,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/supersport/honda-cbr650r/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-cl250",
+   "kategori": "naked",
+   "guc_devri": 8500,
+   "tork_devri": 6250,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 1,
+   "dingil_mm": 1485,
+   "sele_mm": 790,
+   "on_lastik": {
+    "genislik": 110,
+    "oran": 80,
+    "jant": 19
+   },
+   "arka_lastik": {
+    "genislik": 150,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/naked/honda-cl250/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-forza-250",
+   "kategori": "big-scooter",
+   "guc_devri": 7750,
+   "tork_devri": 6250,
+   "sanziman": "cvt",
+   "vites": null,
+   "silindir": 1,
+   "dingil_mm": 1510,
+   "sele_mm": 780,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 15
+   },
+   "arka_lastik": {
+    "genislik": 140,
+    "oran": 70,
+    "jant": 14
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/big-scooter/honda-forza-250/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-forza-750",
+   "kategori": "big-scooter",
+   "guc_devri": 6750,
+   "tork_devri": 4750,
+   "sanziman": "dct",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1580,
+   "sele_mm": 790,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 160,
+    "oran": 60,
+    "jant": 15
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/big-scooter/honda-forza-750/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-monkey",
+   "kategori": "naked",
+   "guc_devri": 6750,
+   "tork_devri": 5500,
+   "sanziman": "manuel",
+   "vites": 5,
+   "silindir": 1,
+   "dingil_mm": 1145,
+   "sele_mm": 776,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 80,
+    "jant": 12
+   },
+   "arka_lastik": {
+    "genislik": 130,
+    "oran": 80,
+    "jant": 12
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/naked/honda-monkey/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-nx500",
+   "kategori": "adventure",
+   "guc_devri": 8600,
+   "tork_devri": 6500,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1445,
+   "sele_mm": 830,
+   "on_lastik": {
+    "genislik": 110,
+    "oran": 80,
+    "jant": 19
+   },
+   "arka_lastik": {
+    "genislik": 160,
+    "oran": 60,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/adventure/honda-nx500/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-pcx125",
+   "kategori": "scooter",
+   "guc_devri": 8750,
+   "tork_devri": 6500,
+   "sanziman": "cvt",
+   "vites": null,
+   "silindir": 1,
+   "dingil_mm": 1315,
+   "sele_mm": 763,
+   "on_lastik": {
+    "genislik": 110,
+    "oran": 70,
+    "jant": 14
+   },
+   "arka_lastik": {
+    "genislik": 130,
+    "oran": 70,
+    "jant": 13
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/scooter/honda-pcx125/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-sh125i",
+   "kategori": "scooter",
+   "guc_devri": 8250,
+   "tork_devri": 6500,
+   "sanziman": "cvt",
+   "vites": null,
+   "silindir": 1,
+   "dingil_mm": 1350,
+   "sele_mm": 799,
+   "on_lastik": {
+    "genislik": 100,
+    "oran": 80,
+    "jant": 16
+   },
+   "arka_lastik": {
+    "genislik": 120,
+    "oran": 80,
+    "jant": 16
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/scooter/honda-sh125i/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-x-adv",
+   "kategori": "adventure",
+   "guc_devri": 6750,
+   "tork_devri": 4750,
+   "sanziman": "dct",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1590,
+   "sele_mm": 820,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 160,
+    "oran": 60,
+    "jant": 15
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/adventure/honda-x-adv/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "honda-xl750l-transalp",
+   "kategori": "adventure",
+   "guc_devri": 9500,
+   "tork_devri": 7250,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1560,
+   "sele_mm": 850,
+   "on_lastik": {
+    "genislik": 90,
+    "oran": 90,
+    "jant": 21
+   },
+   "arka_lastik": {
+    "genislik": 150,
+    "oran": 70,
+    "jant": 18
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.honda.com.tr/motosiklet/modeller/adventure/honda-xl750l-transalp/ozellikler",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "ktm-125-duke",
+   "kategori": "naked-bike",
+   "guc_devri": null,
+   "tork_devri": null,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 1,
+   "dingil_mm": 1357,
+   "sele_mm": 800,
+   "on_lastik": null,
+   "arka_lastik": null,
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.ktm.com/en-int/models/naked-bike/2027-ktm-125-duke/technical-specifications.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "ktm-250-duke",
+   "kategori": "naked-bike",
+   "guc_devri": null,
+   "tork_devri": null,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 1,
+   "dingil_mm": 1357,
+   "sele_mm": 800,
+   "on_lastik": null,
+   "arka_lastik": null,
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.ktm.com/en-int/models/naked-bike/2027-ktm-250-duke/technical-specifications.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "ktm-390-adventure-x",
+   "kategori": "adventure",
+   "guc_devri": null,
+   "tork_devri": null,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 1,
+   "dingil_mm": 1464,
+   "sele_mm": 825,
+   "on_lastik": null,
+   "arka_lastik": null,
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.ktm.com/en-int/models/adventure/2027-ktm-390-adventurex/technical-specifications.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "ktm-390-duke",
+   "kategori": "naked-bike",
+   "guc_devri": null,
+   "tork_devri": null,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 1,
+   "dingil_mm": 1357,
+   "sele_mm": 820,
+   "on_lastik": null,
+   "arka_lastik": null,
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.ktm.com/en-int/models/naked-bike/2027-ktm-390-duke/technical-specifications.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "ktm-390-smc-r",
+   "kategori": "supermoto",
+   "guc_devri": null,
+   "tork_devri": null,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 1,
+   "dingil_mm": 1453,
+   "sele_mm": 860,
+   "on_lastik": null,
+   "arka_lastik": null,
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.ktm.com/en-int/models/supermoto/2027-ktm-390-smcr/technical-specifications.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "ktm-790-duke",
+   "kategori": "naked-bike",
+   "guc_devri": null,
+   "tork_devri": null,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1475,
+   "sele_mm": 825,
+   "on_lastik": null,
+   "arka_lastik": null,
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.ktm.com/en-int/models/naked-bike/2027-ktm-790-duke/technical-specifications.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "ktm-990-duke",
+   "kategori": "naked-bike",
+   "guc_devri": null,
+   "tork_devri": null,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1476,
+   "sele_mm": 825,
+   "on_lastik": null,
+   "arka_lastik": null,
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.ktm.com/en-int/models/naked-bike/2027-ktm-990-duke/technical-specifications.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "suzuki-address-125",
+   "kategori": "scooter",
+   "guc_devri": 6750,
+   "tork_devri": 5000,
+   "sanziman": "cvt",
+   "vites": null,
+   "silindir": 1,
+   "dingil_mm": 1265,
+   "sele_mm": 770,
+   "on_lastik": {
+    "genislik": 90,
+    "oran": 90,
+    "jant": 12
+   },
+   "arka_lastik": {
+    "genislik": 90,
+    "oran": 100,
+    "jant": 10
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.suzuki.com.tr/tr/motosiklet/address-125.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "suzuki-gsx-8r",
+   "kategori": "supersport",
+   "guc_devri": 8500,
+   "tork_devri": 6800,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1465,
+   "sele_mm": 810,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 180,
+    "oran": 55,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.suzuki.com.tr/tr/motosiklet/gsx-8r.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "suzuki-gsx-8s",
+   "kategori": "naked",
+   "guc_devri": 8500,
+   "tork_devri": 6800,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1465,
+   "sele_mm": 810,
+   "on_lastik": null,
+   "arka_lastik": null,
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.suzuki.com.tr/tr/motosiklet/gsx-8s.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "suzuki-gsx-r125",
+   "kategori": "supersport",
+   "guc_devri": 10500,
+   "tork_devri": 8500,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 1,
+   "dingil_mm": 1300,
+   "sele_mm": 785,
+   "on_lastik": {
+    "genislik": 90,
+    "oran": 80,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 130,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.suzuki.com.tr/tr/motosiklet/gsx-r125.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "suzuki-gsx-s125",
+   "kategori": "naked",
+   "guc_devri": 10500,
+   "tork_devri": 8500,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 1,
+   "dingil_mm": 1300,
+   "sele_mm": 785,
+   "on_lastik": {
+    "genislik": 90,
+    "oran": 80,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 130,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.suzuki.com.tr/tr/motosiklet/gsx-s125.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "suzuki-gsx-s1000",
+   "kategori": "naked",
+   "guc_devri": 11000,
+   "tork_devri": 9250,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 4,
+   "dingil_mm": null,
+   "sele_mm": 810,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 190,
+    "oran": 50,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.suzuki.com.tr/tr/motosiklet/gsx-s1000.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "suzuki-v-strom-800",
+   "kategori": "adventure",
+   "guc_devri": 8500,
+   "tork_devri": 6800,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1515,
+   "sele_mm": 825,
+   "on_lastik": {
+    "genislik": 110,
+    "oran": 80,
+    "jant": 19
+   },
+   "arka_lastik": {
+    "genislik": 150,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.suzuki.com.tr/tr/motosiklet/v-strom-800.html",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "yamaha-mt-03",
+   "kategori": "hyper-naked",
+   "guc_devri": 10750,
+   "tork_devri": 9000,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1380,
+   "sele_mm": 780,
+   "on_lastik": {
+    "genislik": 110,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 140,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.yamaha-motor.eu/tr/tr/motorcycles/hyper-naked/pdp/mt-03/",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "yamaha-mt-07",
+   "kategori": "hyper-naked",
+   "guc_devri": 8750,
+   "tork_devri": 6500,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1395,
+   "sele_mm": 805,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 180,
+    "oran": 55,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.yamaha-motor.eu/tr/tr/motorcycles/hyper-naked/pdp/mt-07/",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "yamaha-mt-09",
+   "kategori": "hyper-naked",
+   "guc_devri": 10000,
+   "tork_devri": 7000,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 3,
+   "dingil_mm": 1430,
+   "sele_mm": 825,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 180,
+    "oran": 55,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.yamaha-motor.eu/tr/tr/motorcycles/hyper-naked/pdp/mt-09/",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "yamaha-mt-125",
+   "kategori": "hyper-naked",
+   "guc_devri": 10000,
+   "tork_devri": 8000,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 1,
+   "dingil_mm": 1325,
+   "sele_mm": 810,
+   "on_lastik": {
+    "genislik": 100,
+    "oran": 80,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 140,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.yamaha-motor.eu/tr/tr/motorcycles/hyper-naked/pdp/mt-125-2026/",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "yamaha-r3",
+   "kategori": "supersport",
+   "guc_devri": 10750,
+   "tork_devri": 9000,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 2,
+   "dingil_mm": 1380,
+   "sele_mm": 780,
+   "on_lastik": {
+    "genislik": 110,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 140,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.yamaha-motor.eu/tr/tr/motorcycles/supersport/pdp/r3/",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "yamaha-r125",
+   "kategori": "supersport",
+   "guc_devri": 10000,
+   "tork_devri": 8000,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": null,
+   "dingil_mm": 1325,
+   "sele_mm": 820,
+   "on_lastik": {
+    "genislik": 100,
+    "oran": 80,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 140,
+    "oran": 70,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.yamaha-motor.eu/tr/tr/motorcycles/supersport/pdp/r125/",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "yamaha-tracer-9-gt",
+   "kategori": "sport-touring",
+   "guc_devri": 10000,
+   "tork_devri": 7000,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 3,
+   "dingil_mm": 1500,
+   "sele_mm": 845,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 180,
+    "oran": 55,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.yamaha-motor.eu/tr/tr/motorcycles/sport-touring/pdp/tracer-9-gt/",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "yamaha-xmax-250",
+   "kategori": "scooter",
+   "guc_devri": 7000,
+   "tork_devri": 5500,
+   "sanziman": "cvt",
+   "vites": null,
+   "silindir": 1,
+   "dingil_mm": 1540,
+   "sele_mm": 795,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 15
+   },
+   "arka_lastik": {
+    "genislik": 140,
+    "oran": 70,
+    "jant": 14
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.yamaha-motor.eu/tr/tr/scooters/sport/pdp/xmax-250/",
+   "erisim_tarihi": "2026-11-05"
+  },
+  {
+   "id": "yamaha-xsr900",
+   "kategori": "sport-heritage",
+   "guc_devri": 10000,
+   "tork_devri": 7000,
+   "sanziman": "manuel",
+   "vites": 6,
+   "silindir": 3,
+   "dingil_mm": 1495,
+   "sele_mm": 810,
+   "on_lastik": {
+    "genislik": 120,
+    "oran": 70,
+    "jant": 17
+   },
+   "arka_lastik": {
+    "genislik": 180,
+    "oran": 55,
+    "jant": 17
+   },
+   "son_hiz_kms": null,
+   "kaynak_url": "https://www.yamaha-motor.eu/tr/tr/motorcycles/sport-heritage/pdp/xsr900/",
+   "erisim_tarihi": "2026-11-05"
+  }
+ ]
+}

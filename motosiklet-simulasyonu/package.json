@@ -1,11 +1,13 @@
 {
   "name": "motonom-motosiklet-simulasyonu",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "description": "motonom.app /motosiklet-simulasyonu: model karşılaştırma, 0-100 tahmini, menzil, A2 uygunluğu ve lazy-load 2D sürüş simülasyonu",
   "scripts": {
     "veri": "node kaynak-kanit/derle.mjs",
+    "veri:ek": "node kaynak-kanit/derle-ek.mjs",
+    "poster": "node araclar/poster.mjs",
     "build": "node build.mjs",
     "test": "node --test test/*.test.mjs",
     "test:e2e": "node test/e2e.mjs",

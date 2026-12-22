@@ -9,7 +9,7 @@
 //
 // Route'lar (motonom.app):
 //   /motosiklet-simulasyonu*            → sayfa (+ .html ve sonda / için 308)
-//   /assets/msim-*                      → hash'li JS/CSS
+//   /assets/msim-*                      → hash'li JS/CSS ve başlangıç görseli
 //   /veri/motosiklet-modelleri.json     → veri dosyası
 //   /sitemap-diger.xml, /sitemap.xml, /llms.txt → canlı dosya Pages'ten alınır, yama anında eklenir
 import fs from 'node:fs';
@@ -18,6 +18,23 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const IKILI = { '.webp': 'image/webp', '.png': 'image/png' };
+
+/** Yayındaki son sürümün JS/CSS dosyaları: yayın anında sayfası açık olan ziyaretçide simülasyon yine yüklenir. */
+function oncekiDosyalar() {
+  const klasor = path.join(KOK, 'deploy/yedek');
+  const son = fs.readdirSync(klasor).filter((f) => /^worker-.*\.mjs$/.test(f)).sort().pop();
+  if (!son) return {};
+  const d = JSON.parse(fs.readFileSync(path.join(klasor, son), 'utf8').match(/^const DOSYALAR = (.*);$/m)[1]);
+  const cik = {}; const sira = ['/motosiklet-simulasyonu'];
+  while (sira.length) {
+    for (const y of d[sira.pop()].govde.match(/\/assets\/msim-[\w-]+\.(?:js|css|png|webp)/g) || []) {
+      if (d[y] && !cik[y]) { cik[y] = d[y]; if (!d[y].b64) sira.push(y); }
+    }
+  }
+  return cik;
+}
 
 export function workerKaynagi(dist) {
   const rapor = JSON.parse(fs.readFileSync(path.join(dist, 'degisiklikler.json'), 'utf8'));
@@ -30,9 +47,14 @@ export function workerKaynagi(dist) {
     'x-frame-options': 'SAMEORIGIN',
     'access-control-allow-origin': '*',
   };
-  const dosyalar = {};
+  const dosyalar = oncekiDosyalar();
   dosyalar['/motosiklet-simulasyonu'] = { tur: 'text/html; charset=utf-8', onbellek: 'public, max-age=0, must-revalidate', govde: oku('motosiklet-simulasyonu.html') };
   for (const f of fs.readdirSync(path.join(site, 'assets'))) {
+    if (IKILI[path.extname(f)]) {
+      const ham = fs.readFileSync(path.join(site, 'assets', f));
+      dosyalar['/assets/' + f] = { tur: IKILI[path.extname(f)], onbellek: 'public, max-age=31536000, immutable', b64: true, govde: ham.toString('base64') };
+      continue;
+    }
     dosyalar['/assets/' + f] = { tur: f.endsWith('.css') ? 'text/css; charset=utf-8' : 'application/javascript', onbellek: 'public, max-age=31536000, immutable', govde: oku('assets/' + f) };
   }
   dosyalar['/veri/motosiklet-modelleri.json'] = { tur: 'application/json', onbellek: 'public, max-age=86400', govde: oku('veri/motosiklet-modelleri.json') };
@@ -53,6 +75,9 @@ const SAYFA = '/motosiklet-simulasyonu';
 const LOC = '<loc>https://motonom.app/motosiklet-simulasyonu</loc>';
 
 function basliklar(ek) { const h = new Headers(ORTAK); for (const [k, v] of Object.entries(ek)) h.set(k, v); return h; }
+
+// İkili dosyalar (WebP, PNG) base64 olarak gömülüdür.
+function govde(d) { return d.b64 ? Uint8Array.from(atob(d.govde), (k) => k.charCodeAt(0)) : d.govde; }
 
 export function yamala(yol, metin) {
   if (yol === '/sitemap-diger.xml') {
@@ -83,7 +108,7 @@ export default {
       if (istek.method !== 'GET' && istek.method !== 'HEAD') return new Response(null, { status: 405, headers: basliklar({ allow: 'GET, HEAD' }) });
       const h = basliklar({ 'content-type': dosya.tur, 'cache-control': dosya.onbellek, etag: dosya.etag });
       if (istek.headers.get('if-none-match') === dosya.etag) return new Response(null, { status: 304, headers: h });
-      return new Response(istek.method === 'HEAD' ? null : dosya.govde, { status: 200, headers: h });
+      return new Response(istek.method === 'HEAD' ? null : govde(dosya), { status: 200, headers: h });
     }
     if ((yol === '/sitemap-diger.xml' || yol === '/sitemap.xml' || yol === '/llms.txt') && istek.method === 'GET') {
       const yanit = await fetch(istek);

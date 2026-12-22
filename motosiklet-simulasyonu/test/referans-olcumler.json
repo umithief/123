@@ -1,0 +1,27 @@
+{
+ "aciklama": "Fizik modelini doğrulamak için bağımsız ölçümler ve üreticinin yayımladığı son hızlar. YALNIZCA testte kullanılır; sayfada ve veri dosyasında yer almaz. Dergi değerleri web araması özetinden okundu (sayfaların kendisi bu ortamdan açılamadı), bu yüzden toleranslar geniştir. Bazı ölçümler aynı güçteki önceki model yılına aittir.",
+ "olcumler": [
+  { "id": "yamaha-mt-07", "tur": "hiz", "hedef": 100, "deger": 3.8, "tolerans": 0.12, "kaynak": "MOTORRAD, https://www.motorradonline.de/naked-bike/yamaha-mt-07-und-yamaha-mt-09-im-vergleichstest-welche-bietet-mehr-fuers-geld/" },
+  { "id": "yamaha-mt-07", "tur": "hiz", "hedef": 140, "deger": 6.9, "tolerans": 0.12, "kaynak": "aynı test" },
+  { "id": "yamaha-mt-07", "tur": "hiz", "hedef": 150, "deger": 7.9, "tolerans": 0.12, "kaynak": "MOTORRAD Top-Test, https://www.motorradonline.de/naked-bike/yamaha-mt-07-im-top-test-ganz-grosse-klasse/" },
+  { "id": "yamaha-mt-07", "tur": "sonHiz", "deger": 207, "tolerans": 0.07, "kaynak": "motorradtest.de / MOTORRAD" },
+  { "id": "yamaha-mt-09", "tur": "hiz", "hedef": 100, "deger": 3.3, "tolerans": 0.15, "kaynak": "MOTORRAD (MT-07/MT-09 karşılaştırması)" },
+  { "id": "yamaha-mt-03", "tur": "hiz", "hedef": 100, "deger": 5.41, "tolerans": 0.15, "kaynak": "https://motostatz.com/yamaha-mt-03-acceleration-top-speed/" },
+  { "id": "yamaha-mt-03", "tur": "sonHiz", "deger": 174, "tolerans": 0.07, "kaynak": "aynı test (108 mph)" },
+  { "id": "yamaha-mt-125", "tur": "hiz", "hedef": 80, "deger": 9.4, "tolerans": 0.15, "kaynak": "MOTORRAD 2014 125 cc karşılaştırması (0-80)" },
+  { "id": "yamaha-mt-125", "tur": "sonHiz", "deger": 120, "tolerans": 0.07, "kaynak": "aynı test" },
+  { "id": "ktm-125-duke", "tur": "hiz", "hedef": 80, "deger": 9.9, "tolerans": 0.2, "kaynak": "MOTORRAD 2014 (o yılın modeli 154 kg'dan hafif)" },
+  { "id": "ktm-125-duke", "tur": "hiz", "hedef": 100, "deger": 17.9, "tolerans": 0.2, "kaynak": "MOTORRAD, https://www.motorradonline.de/naked-bike/naked-bikes-ktm-duke-125-200-ktm-duke-125-und-200-im-test/" },
+  { "id": "ktm-125-duke", "tur": "sonHiz", "deger": 115, "tolerans": 0.07, "kaynak": "aynı test" },
+  { "id": "honda-cb500-hornet", "tur": "hiz", "hedef": 100, "deger": 5.1, "tolerans": 0.12, "kaynak": "CB500F ölçümü 4,85 s (motostatz) ve Hornet katalog değeri 5,4 s ortalaması" },
+  { "id": "honda-cb500-hornet", "tur": "mesafe", "hedef": 400, "deger": 13.36, "tolerans": 0.08, "kaynak": "https://motostatz.com/honda-cb500f-acceleration-top-speed/ (CB500F, 402 m)" },
+  { "id": "honda-cb500-hornet", "tur": "sonHiz", "deger": 176, "tolerans": 0.07, "kaynak": "1000PS veri sayfası" },
+  { "id": "honda-cb650r", "tur": "hiz", "hedef": 100, "deger": 3.8, "tolerans": 0.15, "kaynak": "3,55 s (motostatz) – 4,1 s (accelerationtimes) aralığı" },
+  { "id": "honda-pcx125", "tur": "sonHiz", "deger": 102, "tolerans": 0.07, "kaynak": "Honda 98 km/s, 1000PS ölçümü 106 km/s; ortası" },
+  { "id": "bmw-f-450-gs", "tur": "sonHiz", "deger": 165, "tolerans": 0.07, "kaynak": "BMW Motorrad Türkiye (resmi azami hız)" },
+  { "id": "bmw-f-800-gs", "tur": "sonHiz", "deger": 190, "tolerans": 0.08, "kaynak": "BMW Motorrad Türkiye (resmi azami hız)" },
+  { "id": "bmw-c-400-x", "tur": "sonHiz", "deger": 129, "tolerans": 0.07, "kaynak": "BMW Motorrad Türkiye (resmi azami hız)" },
+  { "id": "bmw-c-400-gt", "tur": "sonHiz", "deger": 129, "tolerans": 0.07, "kaynak": "BMW Motorrad Türkiye (resmi azami hız)" },
+  { "id": "bmw-f-900-r", "tur": "sonHizAlt", "deger": 200, "kaynak": "BMW Motorrad Türkiye: 201 km/sa üzerinde" }
+ ]
+}

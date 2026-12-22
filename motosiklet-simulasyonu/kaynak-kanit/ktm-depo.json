@@ -1,0 +1,10 @@
+{
+  "aciklama": "KTM resmi teknik özellikler sayfalarındaki \"Tank capacity (approx.)\" satırı. 125/250/390 Duke sayfalarında bu satır yok.",
+  "erisim_tarihi": "2026-12-22",
+  "kayitlar": [
+    { "u": "https://www.ktm.com/en-int/models/adventure/2027-ktm-390-adventurex/technical-specifications.html", "satir": "Tank capacity (approx.) 14 l" },
+    { "u": "https://www.ktm.com/en-int/models/supermoto/2027-ktm-390-smcr/technical-specifications.html", "satir": "Tank capacity (approx.) 9 l" },
+    { "u": "https://www.ktm.com/en-int/models/naked-bike/2027-ktm-790-duke/technical-specifications.html", "satir": "Tank capacity (approx.) 13.5 l" },
+    { "u": "https://www.ktm.com/en-int/models/naked-bike/2027-ktm-990-duke/technical-specifications.html", "satir": "Tank capacity (approx.) 14.8 l" }
+  ]
+}

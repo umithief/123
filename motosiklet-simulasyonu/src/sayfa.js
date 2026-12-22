@@ -1,7 +1,7 @@
 // Ortak render modülü: aynı fonksiyonlar Node'da SSG HTML'ini, tarayıcıda canlı güncellemeyi üretir.
 // Bu yüzden SSG çıktısı ile istemcinin çizdiği DOM birebir aynıdır (test/e2e.mjs doğrular).
 import {
-  hesapla, KARSILASTIRMA, dahaIyi, sayiBicim, sayiSade, aramaAnahtari, ID_DESENI,
+  hesapla, KARSILASTIRMA, dahaIyi, sayiBicim, sayiSade, aramaAnahtari, ID_DESENI, KOSUL, TURLER, beklenen, aracHazirla,
 } from './hesap.js';
 import { KANONIK, VARSAYILAN, UYARI } from './icerik.js';
 
@@ -35,6 +35,7 @@ export function durumOku(arama, modeller) {
     fiyat: null,
     gd: false,
     filtre: { a: { ara: '', marka: '', yil: '' }, b: { ara: '', marka: '', yil: '' } },
+    ayar: { tur: '400', surus: 'ben', oto: true, kosul: { ...KOSUL } }, // sürüş simülasyonu; adrese yazılmaz
   };
 }
 
@@ -90,8 +91,11 @@ export function modelSecenekleri(modeller, slot, filtre, seciliId) {
     .join('');
 }
 
-export function sayacMetni(modeller, filtre) {
-  const n = filtrele(modeller, filtre).length;
+/** Listedeki model sayısı; filtre dışında kalan seçili model de listede olduğu için sayılır. */
+export function sayacMetni(modeller, filtre, seciliId) {
+  const liste = filtrele(modeller, filtre);
+  const secili = modelBul(modeller, seciliId);
+  const n = liste.length + (secili && !liste.includes(secili) ? 1 : 0);
   return n === modeller.length ? `${n} model listeleniyor` : `${modeller.length} modelden ${n} tanesi listeleniyor`;
 }
 
@@ -105,7 +109,7 @@ function secimHtml(modeller, slot, d) {
     + `<label class="msim-alan" for="${id('marka')}">Marka<select id="${id('marka')}">${markaSecenekleri(modeller, f.marka)}</select></label>`
     + `<label class="msim-alan" for="${id('yil')}">Yıl<select id="${id('yil')}">${yilSecenekleri(modeller, f.yil)}</select></label>`
     + `<label class="msim-alan msim-alan--model" for="${id('model')}">Model<select id="${id('model')}" name="${slot}">${modelSecenekleri(modeller, slot, f, d[slot])}</select></label>`
-    + `<div class="msim-sayac" id="${id('sayac')}" aria-live="polite">${esc(sayacMetni(modeller, f))}</div>`
+    + `<div class="msim-sayac" id="${id('sayac')}" aria-live="polite">${esc(sayacMetni(modeller, f, d[slot]))}</div>`
     + `</fieldset>`;
 }
 
@@ -155,7 +159,7 @@ function kartHtml(slot, m, r) {
     + `<div class="msim-kart__yil">Model yılı: ${m.yil ?? TIRE} · ${birim(m.cc, 'cc')}</div>`
     + `<dl class="msim-kart__ozet">`
     + `<div><dt>0-100 km/s</dt><dd>${sifirYuzMetni(r)}</dd></div>`
-    + `<div><dt>Güç/ağırlık</dt><dd>${r.gucAgirlik ? yakl(`${sayiBicim(r.gucAgirlik.hpKg, 3)} hp/kg`, r.gucAgirlik.yaklasik) : TIRE}</dd></div>`
+    + `<div><dt>Güç/ağırlık</dt><dd>${r.gucAgirlik ? yakl(`${sayiBicim(r.gucAgirlik.bgKg, 3)} bg/kg`, r.gucAgirlik.yaklasik) : TIRE}</dd></div>`
     + `<div><dt>Menzil</dt><dd>${Number.isFinite(r.menzil) ? `≈ ${sayiBicim(Math.round(r.menzil / 5) * 5, 0)} km` : TIRE}</dd></div>`
     + `<div><dt>A2</dt><dd>${a2Html(r)}</dd></div>`
     + `</dl></article>`;
@@ -167,8 +171,8 @@ const SATIRLAR = [
   ['Güç', (m, r) => r?.gucKw?.kw, (m) => gucMetni(m), 'guc'],
   ['Tork', (m) => m?.tork_nm, (m) => birim(m?.tork_nm, 'Nm'), 'tork'],
   ['Ağırlık', (m) => m?.agirlik_kg, (m) => agirlikMetni(m), 'agirlik'],
-  ['Güç/ağırlık (hp/kg)', (m, r) => r?.gucAgirlik?.hpKg, (m, r) => (r?.gucAgirlik ? yakl(sayiBicim(r.gucAgirlik.hpKg, 3), r.gucAgirlik.yaklasik) : TIRE), 'hpKg'],
-  ['Güç/ağırlık (kW/kg)', (m, r) => r?.gucAgirlik?.kwKg, (m, r) => (r?.gucAgirlik ? yakl(sayiBicim(r.gucAgirlik.kwKg, 3), r.gucAgirlik.yaklasik) : TIRE), 'hpKg'],
+  ['Güç/ağırlık (bg/kg)', (m, r) => r?.gucAgirlik?.bgKg, (m, r) => (r?.gucAgirlik ? yakl(sayiBicim(r.gucAgirlik.bgKg, 3), r.gucAgirlik.yaklasik) : TIRE), 'bgKg'],
+  ['Güç/ağırlık (kW/kg)', (m, r) => r?.gucAgirlik?.kwKg, (m, r) => (r?.gucAgirlik ? yakl(sayiBicim(r.gucAgirlik.kwKg, 3), r.gucAgirlik.yaklasik) : TIRE), 'bgKg'],
   ['Tahmini 0-100 km/s', (m, r) => (r?.sifirYuz && !r.sifirYuz.ulasamaz ? r.sifirYuz.saniye : null), (m, r) => sifirYuzMetni(r), 'sifirYuz'],
   ['Depo', (m) => m?.depo_l, (m) => birim(m?.depo_l, 'L'), 'depo'],
   ['Tüketim (WMTC)', (m) => m?.tuketim_l100, (m) => birim(m?.tuketim_l100, 'L/100 km'), 'tuketim'],
@@ -260,4 +264,56 @@ export function aracIcerik(modeller, d) {
     + `<div class="msim-yakit__sonuc" id="msim-yakit-sonuc" aria-live="polite">${yakitSonucHtml(modeller, d)}</div>`
     + `</section>`
     + `<div class="msim-paylas" id="msim-paylas">${paylasHtml(d)}</div>`;
+}
+
+// ------------------------------------------------------------------ sürüş simülasyonu ayarları
+
+/** [ad, etiket, en az, en çok, adım, değer metni] */
+export const KOSUL_ALANLARI = [
+  ['surucuKg', 'Sürücü ve ekipman', 50, 120, 5, (v) => `${v} kg`],
+  ['ruzgar', 'Rüzgâr', -40, 40, 5, (v) => (v === 0 ? 'Rüzgârsız' : `${Math.abs(v)} km/s ${v > 0 ? 'karşıdan' : 'arkadan'}`)],
+  ['egim', 'Yol eğimi', -6, 6, 1, (v) => (v === 0 ? 'Düz yol' : `%${Math.abs(v)} ${v > 0 ? 'yokuş yukarı' : 'yokuş aşağı'}`)],
+  ['rakim', 'Rakım', 0, 2500, 100, (v) => (v === 0 ? 'Deniz seviyesi' : `${sayiBicim(v, 0)} m`)],
+];
+const ZEMIN = { kuru: 'Kuru zemin', islak: 'Islak zemin' };
+
+/** "Koşullar" başlığında görünen özet */
+export function kosulOzeti(k) {
+  return [ZEMIN[k.zemin], ...KOSUL_ALANLARI.map(([ad, , , , , yaz]) => (ad === 'surucuKg' ? `${yaz(k[ad])} sürücü` : yaz(k[ad])))].map((x, i) => (i ? x.charAt(0).toLocaleLowerCase('tr') + x.slice(1) : x)).join(', ');
+}
+
+export function beklenenHtml(modeller, d) {
+  const { tur, kosul } = d.ayar;
+  const parca = [['a', modelBul(modeller, d.a)], ['b', modelBul(modeller, d.b)]].filter(([, m]) => m).map(([slot, m]) => {
+    const r = beklenen(m, tur, kosul);
+    const deger = !r ? TIRE : r.t === null ? (tur === '100' ? '100 km/s’ye ulaşamıyor' : 'ulaşamıyor')
+      : `${sayiBicim(r.t, 1)} s${tur === '100' ? '' : `, çizgide ${sayiBicim(r.v, 0)} km/s`}`;
+    return `<div class="msim-beklenen__satir"><span class="msim-rozet msim-rozet--${slot}" aria-hidden="true">${slot.toUpperCase()}</span><span class="msim-beklenen__ad">${esc(modelAdi(m))}</span><strong>${deger}</strong></div>`;
+  });
+  return `<div class="msim-beklenen__baslik">Kusursuz sürüşle beklenen ${tur === '100' ? '0-100 km/s' : `${tur} m`} süresi</div>`
+    + (parca.length ? parca.join('') : '<div class="msim-beklenen__satir">Önce yukarıdan bir model seçin.</div>');
+}
+
+/** Seçili modellerin simülasyon girdileri: hangisi üreticinin değeri, hangisi varsayım */
+export function girdilerHtml(modeller, d) {
+  const L = ['a', 'b'].map((s) => aracHazirla(modelBul(modeller, d[s]))?.girdiler ?? []);
+  const adlar = [...new Set([...L[0], ...L[1]].map((g) => g.ad))];
+  const hucreG = (l, ad) => { const g = l.find((x) => x.ad === ad); return g ? `<td>${esc(g.deger)} <small>${g.uretici ? 'üretici' : 'varsayım'}</small></td>` : `<td>${TIRE}</td>`; };
+  return `<table class="blog-table"><thead><tr><th scope="col">Girdi</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody>`
+    + adlar.map((ad) => `<tr><th scope="row">${esc(ad)}</th>${hucreG(L[0], ad)}${hucreG(L[1], ad)}</tr>`).join('') + '</tbody></table>';
+}
+
+const secenek = (ad, deger, etiket, secili) => `<label class="msim-secenek"><input type="radio" name="${ad}" value="${deger}"${secili ? ' checked' : ''}><span>${etiket}</span></label>`;
+
+export function ayarHtml(modeller, d) {
+  const { tur, surus, oto, kosul } = d.ayar;
+  return `<form class="msim-ayar" id="msim-ayar" action="#surus-simulasyonu">`
+    + `<fieldset class="msim-ayar__grup"><legend>Yarış</legend><div class="msim-secenekler">${TURLER.map(([k, e]) => secenek('tur', k, e, k === tur)).join('')}</div></fieldset>`
+    + `<fieldset class="msim-ayar__grup"><legend>Sürüş</legend><div class="msim-secenekler">${secenek('surus', 'ben', 'A’yı ben süreceğim', surus === 'ben')}${secenek('surus', 'izle', 'İkisini de izle', surus === 'izle')}</div>`
+    + `<label class="msim-onay"><input type="checkbox" name="oto"${oto ? ' checked' : ''}>Otomatik vites</label></fieldset>`
+    + `<details class="msim-kosullar"><summary><b>Koşullar</b> <span id="msim-kosul-ozet">${esc(kosulOzeti(kosul))}</span></summary><div class="msim-kosullar__ic">`
+    + `<fieldset class="msim-ayar__grup"><legend>Zemin</legend><div class="msim-secenekler">${Object.entries(ZEMIN).map(([k, e]) => secenek('zemin', k, e.split(' ')[0], k === kosul.zemin)).join('')}</div></fieldset>`
+    + KOSUL_ALANLARI.map(([ad, etiket, enAz, enCok, adim, yaz]) => `<label class="msim-surgu" for="msim-k-${ad}"><span>${etiket}</span><output id="msim-k-${ad}-deger" for="msim-k-${ad}">${esc(yaz(kosul[ad]))}</output><input type="range" id="msim-k-${ad}" name="${ad}" min="${enAz}" max="${enCok}" step="${adim}" value="${kosul[ad]}" aria-valuetext="${esc(yaz(kosul[ad]))}"></label>`).join('')
+    + `</div></details>`
+    + `<div class="msim-beklenen" id="msim-beklenen" aria-live="polite">${beklenenHtml(modeller, d)}</div></form>`;
 }

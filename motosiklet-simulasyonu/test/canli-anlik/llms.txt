@@ -2,7 +2,7 @@
 
 > Motonom (motonom.app), Türkiye'deki motosikletliler için Türkçe bir rota ve rehber sitesi ile ücretsiz (uygulama içi satın alımlı) bir motosiklet uygulamasıdır. Uygulama erken erişim aşamasındadır ve henüz Google Play'de yayında değildir. Sitede 81 il için rota sayfaları, dağ geçitleri, ehliyet/sigorta/mevzuat rehberleri ve motosiklet servis dizini bulunur.
 
-Son güncelleme: 2026-11-05. Mevzuat ve ücret bilgileri sayfalarda kaynak linkleri ve güncelleme tarihleriyle verilir; güncel değer için ilgili sayfayı ve resmî kaynağı esas alın.
+Son güncelleme: 2026-11-06. Mevzuat ve ücret bilgileri sayfalarda kaynak linkleri ve güncelleme tarihleriyle verilir; güncel değer için ilgili sayfayı ve resmî kaynağı esas alın.
 
 ## Hakkında
 - [Motonom hakkında](https://motonom.app/hakkimizda): Motonom hakkında: motosiklet süper uygulaması çerçevesi, içerik yaklaşımı ve iletisim@motonom.app iletişimi. Doğrulanmamış ekip bilgisi yok.
@@ -12,21 +12,34 @@ Son güncelleme: 2026-11-05. Mevzuat ve ücret bilgileri sayfalarda kaynak linkl
 - Instagram (doğrulanmış tek resmî sosyal hesap): https://www.instagram.com/motonom.app
 
 ## Ehliyet, sigorta ve mevzuat rehberleri
-- [Motor ehliyeti sınıfları: M, A1, A2, A ve B farkları](https://motonom.app/rehber/motosiklet-ehliyeti-siniflari): Motor ehliyeti sınıfları: M, A1, A2, A ve B ile hangi motosiklet kullanılır? cc, kW ve güç/ağırlık sınırları, yaş şartları ve geçişler tek tabloda.
-- [A1 ehliyet: 125 cc ve 11 kW sınırı, yaş şartı ve A2–B farkı](https://motonom.app/rehber/a1-ehliyet): A1 ehliyet kaç cc? 125 cm³, 11 kW ve 0,1 kW/kg sınırı, 16 yaş şartı. A1 ehliyetle neler kullanılır, nasıl alınır, A2 ve B ehliyetten farkı ne?
-- [A2 ehliyet kaç cc? Güç sınırı, yaş şartı ve A’ya geçiş](https://motonom.app/rehber/a2-ehliyet): A2 ehliyet kaç cc? A2’de cc sınırı yok: güç en fazla 35 kW, güç/ağırlık 0,2 kW/kg. Yaş şartı, hangi motorlar kullanılır, nasıl alınır, fiyatı ve A’ya geçiş.
+- [Motosiklet ehliyeti sınıfları: M, A1, A2 ve A (2026 rehberi)](https://motonom.app/rehber/motosiklet-ehliyeti-siniflari): Motor ehliyeti sınıfları: M, A1, A2, A ve B ile hangi motosiklet kullanılır? cc, kW ve güç/ağırlık sınırları, yaş şartları ve geçişler tek tabloda.
+
+- [Motosiklet trafik kuralları 2026](https://motonom.app/rehber/motosiklet-kurallari): L3 hız sınırları, 2026 kask cezası, muayene periyodu, zorunlu trafik sigortası ve plaka. Mevcut rehberlere bağlanan merkez sayfa.
+- [Motor ehliyeti kaç yaşında alınır?](https://motonom.app/rehber/motor-ehliyeti-yas-siniri): M ve A1 16, A2 18 yaşında alınır; A sınıfı 24 veya iki yıllık A2 ile 20 yaşında.
+- [A sınıfı ehliyet: şartlar ve A2’den geçiş](https://motonom.app/rehber/a-sinifi-ehliyet): Tüm motosikletler. 24 yaşında doğrudan, iki yıllık A2 ile 20 yaşında.
+- [A1 ehliyet kaç cc? Yaş sınırı ve kullanılabilen motorlar](https://motonom.app/rehber/a1-ehliyet): A1 ehliyet kaç cc? 125 cm³, 11 kW ve 0,1 kW/kg sınırı, 16 yaş şartı. A1 ehliyetle neler kullanılır, nasıl alınır, A2 ve B ehliyetten farkı ne?
+- [A2 ehliyet kaç cc? Hangi motorları kullanabilir? (2026)](https://motonom.app/rehber/a2-ehliyet): A2 ehliyet kaç cc? A2’de cc sınırı yok: güç en fazla 35 kW, güç/ağırlık 0,2 kW/kg. Yaş şartı, hangi motorlar kullanılır, nasıl alınır, fiyatı ve A’ya geçiş.
 - [M sınıfı ehliyet: 50 cc moped ve scooter rehberi](https://motonom.app/rehber/m-sinifi-ehliyet): M sınıfı ehliyet hangi araçları kapsar, kaç yaşında alınır? 50 cc moped, scooter ve elektrikli motorlu bisiklet için şartlar ve B ehliyetle ilişkisi.
-- [B ehliyetle motosiklet: 125 cc şartları ve 250 cc son durum](https://motonom.app/rehber/b-ehliyetle-motosiklet): B ehliyetle 125 cc motosiklet kullanılır mı? 2 yıl şartı, direksiyon eğitimi ve sınav, ticari kullanım yasağı ve ceza. B ehliyete 250 cc iddiasının son durumu.
+- [B ehliyet kaç cc motor kullanabilir? 125 cc kuralı (2026)](https://motonom.app/rehber/b-ehliyetle-motosiklet): B ehliyetle 125 cc motosiklet kullanılır mı? 2 yıl şartı, direksiyon eğitimi ve sınav, ticari kullanım yasağı ve ceza. B ehliyete 250 cc iddiasının son durumu.
 - [Kaç cc motor hangi ehliyetle kullanılır?](https://motonom.app/rehber/kac-cc-motor-hangi-ehliyet): 125, 250, 500 ve 1000 cc motor için hangi ehliyet gerekir? cc tek başına yetmez; kW ve güç/ağırlık sınırıyla M, A1, A2 ve A tablosu ve örnekler.
-- [Ehliyet gerektirmeyen motorlar: neler ehliyetsiz, neler değil?](https://motonom.app/rehber/ehliyet-gerektirmeyen-motorlar): Ehliyetsiz motor var mı? Elektrikli bisiklet ve e-skuter ehliyet istemez (15 yaş); 50 cc moped için M gerekir. B ehliyetle neler kullanılır, cezalar.
+- [Ehliyet gerektirmeyen motorlar hangileri?](https://motonom.app/rehber/ehliyet-gerektirmeyen-motorlar): Ehliyetsiz motor var mı? Elektrikli bisiklet ve e-skuter ehliyet istemez (15 yaş); 50 cc moped için M gerekir. B ehliyetle neler kullanılır, cezalar.
 - [A2 ehliyet fiyatı 2026: Motor ehliyeti kaç para?](https://motonom.app/rehber/motosiklet-ehliyeti-ucreti): A2 ehliyet fiyatı 2026: A1, A2 ve A için harç, değerli kâğıt ve vakıf payı toplam 4.354,90 TL, e-sınav oturum başına 1.250 TL. Kurs ve sınav ücreti kuralları.
 - [Motosiklet trafik sigortası ve kasko: neyi karşılar, fiyat neye göre değişir?](https://motonom.app/rehber/motosiklet-trafik-sigortasi-ve-kasko): Motosiklet trafik sigortası ne kadar? SBM’nin güncel azami prim tablosu, basamağa göre fiyat, kasko farkı ve ikinci el alırken poliçe sırası.
+- [Motosiklet kazası sonrası ne yapılır?](https://motonom.app/rehber/motosiklet-kazasi-sonrasi-yapilacaklar): KTK md. 81’e göre kaza yerindeki yükümlülükler, tutanak doldurulamayan durumlar (155/156) ve SBM Maddi Hasarlı Trafik Kazası Tespit Tutanağı.
+- [Motosikletle yurt dışına çıkış belgeleri](https://motonom.app/rehber/motosikletle-yurtdisina-cikis-belgeleri): Yeşil Kart ve geçerli ülkeler (TMTB), sürücü belgesi ve Uluslararası Sürücü Belgesi (TTOK), ruhsat ve vize.
 - [Motosiklet MTV 2026: resmî tablo, yaş hesabı ve ödeme takvimi](https://motonom.app/rehber/motosiklet-mtv): 2026 motosiklet MTV tutarları Resmî Gazete’deki 58 Seri No.lu tebliğden: silindir hacmi ve yaşa göre tablo, taksitler, elektrikli ve ikinci el durumu.
 - [Motosiklet muayene ücreti 2026 ve kaç yılda bir yapılır?](https://motonom.app/rehber/motosiklet-muayenesi): 2026 motosiklet muayene ücreti 1.674 TL (TÜVTÜRK). Kaç yılda bir yapılır, randevu nasıl alınır, gecikme bedeli ve muayeneden kalınca ne olur?
 - [Motosiklet cezaları 2026: tek tabloda güncel tutarlar](https://motonom.app/rehber/motosiklet-cezalari): Motosiklette 2026 ceza tutarları tek tabloda: ehliyetsiz kullanma, kask ve eldiven, plaka, hız, egzoz ve akrobatik sürüş. Ek yaptırımlar ve ilgili rehberler.
 - [Motosiklet hız sınırları 2026: şehir içi, şehirlerarası ve otoyol](https://motonom.app/rehber/motosiklet-hiz-sinirlari): Motosiklet hız sınırları Karayolları Trafik Yönetmeliği md. 100’den: L3 motosiklet için 50/80/90/100 km/s, motorlu bisiklet ve 7574 sonrası hız cezaları.
 - [Motosiklette kask ve eldiven zorunluluğu: ECE 22.06, TS EN 13594 ve cezalar](https://motonom.app/rehber/motosiklet-kask-ve-eldiven-zorunlulugu): Motosiklette standartlı kask ve eldiven zorunlu. 4 Kasım 2025 düzenlemesi, güncel ceza tutarları, ECE kask ve TS EN 13594 eldiven etiketleri.
 - [İkinci el motosiklet alırken: noter satışı, trafik sigortası ve plaka](https://motonom.app/rehber/ikinci-el-motosiklet-alirken-noter-sigorta-plaka): İkinci el motosiklet alırken ekspertiz, hasar kaydı sorgulama, noter satış ücreti, trafik sigortası ve plaka: doğru sıra ve kontrol listesi.
+- [Moto kurye nasıl olunur? Şartlar, belgeler ve motor seçimi](https://motonom.app/kurye): Ehliyet, 1 Ocak 2027’den itibaren aranan SRC KURYE ve kurye faaliyet belgesi, adli sicil şartı, kurye motoru için 10 yaş sınırı.
+- [SRC kurye belgesi: kimler almalı, nasıl alınır?](https://motonom.app/kurye/src-kurye-belgesi): P1/P2 yetki belgesine kayıtlı motosiklet ve mopedi süren kuryeler için SRC KURYE: tarihler, eğitim ve e-sınav, adli sicil ve 66 yaş şartı, yaptırımlar.
+- [Trendyol Go kurye başvurusu](https://motonom.app/kurye/basvuru/trendyol-go): Uber Eats Trendyol Go’nun resmî başvuru sitesine göre adımlar, iş ortağı modeli, araç ve başvuru ücreti; mevzuattaki kurye şartlarıyla.
+- [Yemeksepeti kurye başvurusu](https://motonom.app/kurye/basvuru/yemeksepeti): Yemeksepeti Express’in resmî sayfalarına göre istenen belgeler (ehliyet, adli sicil, vergi levhası, P1), adımlar, ekipman ve hakediş modeli.
+- [Moto kurye ekipmanı](https://motonom.app/kurye/ekipman): ECE R22 kask, TS EN 13594 eldiven, “KURYE” yazılı reflektif yelek ve kask, U-Net numarası ve taşıma kutusu kuralları.
+- [Motosiklet ekipmanı rehberi](https://motonom.app/ekipman): Yasal olarak zorunlu kask ve eldiven, kurye ekipmanı ve kask seçimi rehberleri.
+- [Motor kiralama rehberi](https://motonom.app/motor-kiralama): Hangi ehliyetle hangi motor kiralanır, yaş, trafik sigortası, sözleşmede sorulacaklar ve teslim kontrol listesi.
 
 ## A2 ve model seçimi
 - [A2 ehliyetle kullanılabilecek motosikletler](https://motonom.app/a2-uyumlu-motosikletler): A2 ehliyetle kullanılabilecek motosikletler: 35 kW ve 0,2 kW/kg sınırına standart hâliyle uyan modeller, üretici verisiyle güç, ağırlık ve oran tablosu.
@@ -38,7 +51,7 @@ Son güncelleme: 2026-11-05. Mevzuat ve ücret bilgileri sayfalarda kaynak linkl
 - [Akdeniz sahil yolu motosiklet rehberi](https://motonom.app/rehber/akdeniz-sahil-yolu-motosiklet): Akdeniz sahil yolu motosikletle: Antalya–Alanya, virajlı Gazipaşa–Anamur kıyısı ve Silifke’ye uzanan etaplar, sezon, sıcak, yakıt ve güvenlik notları.
 - [D915 ve Derebaşı virajları: “dünyanın en tehlikeli yolu” motosikletle](https://motonom.app/rehber/d915-derebasi-virajlari): D915 Of–Bayburt yolu ve Derebaşı virajları nerede, neden “dünyanın en tehlikeli yolu” deniyor? Açık olduğu aylar, zemin ve motosikletle geçiş listesi.
 - [Ege kıyı motosiklet rehberi](https://motonom.app/rehber/ege-kiyi-motosiklet): Ege kıyı motosiklet rehberi: İzmir–Çeşme–Foça–Ayvalık/Balıkesir–Kaz Dağları koridoru için gün planı, yol–mevsim, güvenlik ve Motonom planlama notları.
-- [İlk grup sürüşüne çıkmadan önce](https://motonom.app/rehber/ilk-grup-surusu-oncesi): İlk grup sürüşü öncesi kontrol listesi: ekipman, tempo, mola, buluşma iletişimi. Pack Ride oturumu; sürüş arkadaşı çerçevesi. Rehber ürün yerine geçmez.
+- [İlk grup sürüşüne çıkmadan önce](https://motonom.app/rehber/ilk-grup-surusu-oncesi): İlk grup sürüşü öncesi kontrol listesi: ekipman, tempo, mola, buluşma iletişimi. Klanlar oturumu; sürüş arkadaşı çerçevesi. Rehber ürün yerine geçmez.
 - [İstanbul’dan hafta sonu motosiklet kaçamağı](https://motonom.app/rehber/istanbul-hafta-sonu-motosiklet-kacamagi): İstanbul’dan yakın mesafe hafta sonu motosiklet kaçamağı: Sapanca–Maşukiye ve kıyı alternatifleri, gün planı, trafik ve güvenlik notları.
 - [Kadın motorcular: topluluk, ilk motor ve ekipman](https://motonom.app/rehber/kadin-motorcular): Kadın motorcular için rehber: toplulukları bulmak, boya ve deneyime göre ilk motor seçimi, kadın kalıbı ekipman, grup sürüşüne katılmak ve güvenli sürüş.
 - [Kapadokya motosiklet rotası](https://motonom.app/rehber/kapadokya-motosiklet-rotasi): Kapadokya motosiklet rotası: Göreme çevresi, peri bacaları ve kısa gün turu için mesafe, süre, mola, toz ve güvenlik ipuçları. Nevşehir planlama rehberi.
@@ -56,6 +69,9 @@ Son güncelleme: 2026-11-05. Mevzuat ve ücret bilgileri sayfalarda kaynak linkl
 - [Motosikletle uzun yola çıkmadan önce: hazırlık listesi](https://motonom.app/rehber/motosikletle-uzun-yol-hazirlik-listesi): Motosikletle uzun yol öncesi yapılması gerekenler: belgeler, motosiklet kontrolü, etap planı, hava ve yol durumu, bagaj ve ekipman için kontrol listesi.
 - [Toros motosiklet rehberi](https://motonom.app/rehber/toros-motosiklet): Toros motosiklet rehberi: Antalya–Mersin–Adana–Isparta koridoru için gün planı, yol–mevsim ve güvenlik notları; Alanya, Anamur, Silifke ve yayla günleri.
 - [Yeni başlayanlar için kolay motosiklet rotaları: 7 bölgeden 14 kısa hat](https://motonom.app/rehber/yeni-baslayanlar-icin-kolay-motosiklet-rotalari): Yeni başlayanlar için Motonom rotalarından “Kolay” seviyedeki 14 kısa hat: 7 bölgeden ikişer rota, mesafe, süre, viraj karakteri ve dikkat noktaları.
+- [Kamp alanları: kampa gitmeden önce bilmeniz gerekenler](https://motonom.app/kamp-alanlari): Ormanda gecelemek ve ateş yakma kuralları (Orman Kanunu md. 76), valiliklerin 2026 yaz dönemi yasakları ve motosikletle kamp hazırlık listesi.
+- [Motor aküsü: kontrol, şarj ve değişim](https://motonom.app/rehber/motor-akusu): Marş basmıyorsa ne yapılır, akü voltmetreyle nasıl ölçülür, doğru şarj, değişim belirtileri ve kışın akü bakımı; Yuasa değerleriyle.
+- [Motor kaskı nasıl seçilir?](https://motonom.app/ekipman/kask-secimi): Kask ölçüsü, örnek beden tablosu, oturma testi, ECE R22 ve 22.06 etiketi ve kask tipleri.
 
 ## Dağ geçitleri
 - [Bolu Dağı Tüneli ve eski yolu: motosikletle geçiş](https://motonom.app/gecit/bolu-dagi): Bolu Dağı Tüneli mi, eski D100 yolu mu? Tünel uzunluğu, eski yolun viraj karakteri, kış ve sis, motosikletle geçiş için sezon ve mola notları.
@@ -77,14 +93,14 @@ Son güncelleme: 2026-11-05. Mevzuat ve ücret bilgileri sayfalarda kaynak linkl
 - [Hangi ay nereye sürülür? Motosiklet rota takvimi](https://motonom.app/motosiklet-rota-takvimi): 12 ay için Türkiye motosiklet rotaları: her ay bölgelere dağıtılmış uygun rotalar, kar, sıcak ve yağış uyarıları. Rota notları ve MGM iklim bilgisine dayanır.
 - [İstanbul motosiklet rotaları](https://motonom.app/motosiklet-rotalari/istanbul): İstanbul motosiklet rotaları: Riva, Şile, Ağva, Polonezköy, İğneada, Kilyos ve Belgrad Ormanı için 7 rota; 17–235 km kıyı, orman ve uzun gün, süre ve seviye.
 - [İstanbul Anadolu yakası motosiklet rotaları](https://motonom.app/motosiklet-rotalari/istanbul/anadolu-yakasi): İstanbul Anadolu yakası motosiklet rotaları: Kadıköy çıkışlı Polonezköy, Riva, Şile ve Ağva. Ölçülen tek yön ve gidiş-dönüş mesafe, yol karakteri ve molalar.
-- [Ankara motosiklet rotaları](https://motonom.app/motosiklet-rotalari/ankara): Ankara motosiklet rotaları: Kızılcahamam, Beypazarı, Nallıhan, Gölbaşı ve Elmadağ için 5 rota; 30–160 km viraj ve dağ, süre ve seviye.
-- [İzmir motosiklet rotaları](https://motonom.app/motosiklet-rotalari/izmir): İzmir motosiklet rotaları: Karaburun, Çeşme, Foça, Şirince–Selçuk ve Spil Dağı için 5 örnek rota; 55–95 km yarımada, kıyı ve dağ, virajlı tip sayfasıyla.
-- [Antalya motosiklet rotaları](https://motonom.app/motosiklet-rotalari/antalya): Antalya motosiklet rotaları: Kaş, Kalkan, Demre, Alanya ve Çıralı–Olympos için 5 kıyı rotası; 30–180 km, virajlı serpantin, tahmini süre ve seviye.
-- [Bursa motosiklet rotaları](https://motonom.app/motosiklet-rotalari/bursa): Bursa motosiklet rotaları: Uludağ, İznik, Mudanya, Cumalıkızık–Gölyazı ve Yenişehir–İnegöl için 5 kısa rota; 30–80 km dağ, göl ve kıyı, süre ve seviye.
+- [Ankara motosiklet rotaları](https://motonom.app/motosiklet-rotalari/ankara): Ankara motosiklet rotaları: Kızılcahamam, Beypazarı, Nallıhan, Gölbaşı ve Elmadağ için 5 rota; 25–160 km viraj ve dağ, süre ve seviye.
+- [İzmir motosiklet rotaları](https://motonom.app/motosiklet-rotalari/izmir): İzmir motosiklet rotaları: Karaburun, Çeşme, Foça, Şirince–Selçuk ve Spil Dağı için 5 örnek rota; 50–100 km yarımada, kıyı ve dağ, virajlı tip sayfasıyla.
+- [Antalya motosiklet rotaları](https://motonom.app/motosiklet-rotalari/antalya): Antalya motosiklet rotaları: Kaş, Kalkan, Demre, Alanya ve Çıralı–Olympos için 5 kıyı rotası; 25–185 km, virajlı serpantin, tahmini süre ve seviye.
+- [Bursa motosiklet rotaları](https://motonom.app/motosiklet-rotalari/bursa): Bursa motosiklet rotaları: Uludağ, İznik, Mudanya, Cumalıkızık–Gölyazı ve Yenişehir–İnegöl için 5 kısa rota; 30–85 km dağ, göl ve kıyı, süre ve seviye.
 - [Muğla motosiklet rotaları](https://motonom.app/motosiklet-rotalari/mugla): Muğla motosiklet rotaları: Datça, Bodrum, Fethiye–Ölüdeniz, Marmaris–Datça ve Köyceğiz–Dalyan için 5 rota; 90–140 km viraj ve yarımada, süre ve seviye.
-- [Trabzon motosiklet rotaları](https://motonom.app/motosiklet-rotalari/trabzon): Trabzon motosiklet rotaları: Uzungöl, Sümela, Of–Çaykara, Sürmene ve Akçaabat için 5 rota; 25–100 km yayla, kıyı ve tarih, süre ve seviye.
-- [Nevşehir motosiklet rotaları](https://motonom.app/motosiklet-rotalari/nevsehir): Nevşehir motosiklet rotaları: Göreme, Ürgüp–Ortahisar, Avanos, Derinkuyu ve Ihlara için 5 Kapadokya rotası; 35–110 km, kolay–orta seviye, süreyle.
-- [Rize motosiklet rotaları](https://motonom.app/motosiklet-rotalari/rize): Rize motosiklet rotaları: Ayder–Çamlıhemşin, Fırtına Vadisi, İkizdere, Çayeli ve Pazar–Hemşin için 5 rota; 30–95 km yayla, vadi ve kıyı, süre ve seviye.
+- [Trabzon motosiklet rotaları](https://motonom.app/motosiklet-rotalari/trabzon): Trabzon motosiklet rotaları: Uzungöl, Sümela, Of–Çaykara, Sürmene ve Akçaabat için 5 rota; 18–95 km yayla, kıyı ve tarih, süre ve seviye.
+- [Nevşehir motosiklet rotaları](https://motonom.app/motosiklet-rotalari/nevsehir): Nevşehir motosiklet rotaları: Göreme, Ürgüp–Ortahisar, Avanos, Derinkuyu ve Ihlara için 5 Kapadokya rotası; 38–115 km, kolay–orta seviye, süreyle.
+- [Rize motosiklet rotaları](https://motonom.app/motosiklet-rotalari/rize): Rize motosiklet rotaları: Ayder–Çamlıhemşin, Fırtına Vadisi, İkizdere, Çayeli ve Pazar–Hemşin için 5 rota; 20–100 km yayla, vadi ve kıyı, süre ve seviye.
 - 81 il ve 7 bölge için ayrı rota sayfası vardır (ör. https://motonom.app/motosiklet-rotalari/ankara); tam liste: https://motonom.app/sitemap-il-bolge-tip.xml
 
 ## Servis dizini
@@ -107,7 +123,7 @@ Son güncelleme: 2026-11-05. Mevzuat ve ücret bilgileri sayfalarda kaynak linkl
 
 ## Etkinlikler ve topluluk
 - [Motosiklet etkinlikleri 2026–2027: Türkiye takvimi](https://motonom.app/motosiklet-etkinlikleri): 2026–2027 motosiklet etkinlikleri: motofestler, TMF yarışları ve Motobike fuarı. Kaynaklı tarihler, ay ay takvim ve yakın rotalar.
-- [Motosiklet fuarı 2027: Motobike İstanbul ve EICMA tarihleri](https://motonom.app/motosiklet-fuari-2027): Motosiklet fuarı 2027: Motobike İstanbul 21–24 Nisan 2027’de İstanbul Fuar Merkezi’nde. EICMA ve diğer fuarların tarihleri, bilet ve ulaşım notları.
+- [Motosiklet fuarı 2027: Motobike İstanbul ve EICMA tarihleri](https://motonom.app/motosiklet-fuari-2027): Motosiklet fuarı 2027: Motobike İstanbul 21–24 Nisan 2027’de İstanbul Fuar Merkezi’nde; EICMA 2027 9–14 Kasım 2027’de Milano’da. Bilet ve ulaşım notları.
 - [Motofest 2027: Türkiye’deki motosiklet festivalleri ve tarihleri](https://motonom.app/motofest-2027): 2027 motofest ve motosiklet festivali tarihleri: Afyon, Balıkesir, Ankara, Motobike İstanbul ve diğerleri. Tarihler açıklandıkça güncellenir.
 - [Motosiklet kulüpleri ve topluluk rehberi](https://motonom.app/motosiklet-kulupleri): Motosiklet kulübü seçerken tempo, bölge, iletişim ve kurallar. İstanbul, İzmir, Ankara, Bursa, Antalya ve diğer 5 şehir sayfasıyla seçim rehberi.
 

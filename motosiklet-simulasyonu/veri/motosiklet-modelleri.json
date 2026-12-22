@@ -7,7 +7,8 @@
     "guc_hp": "Üreticinin beygir gücü olarak yayımladığı değer (Honda \"HP\", Yamaha/KTM/Suzuki \"PS\", BMW \"bg/hp\" yazar). Metrik beygirdir; çevrim yapılmamıştır.",
     "guc_kw": "Üreticinin yayımladığı kW değeri. Yayımlanmamışsa null (KTM).",
     "agirlik_tipi": "islak: sürüşe hazır / dolu depo ile; kuru: yakıtsız (KTM \"Weight (without fuel)\").",
-    "tuketim_l100": "Üreticinin yayımladığı yakıt tüketimi (WMTC), L/100 km."
+    "tuketim_l100": "Üreticinin yayımladığı yakıt tüketimi (WMTC), L/100 km. Yayımlanmamışsa null (KTM).",
+    "depo_l": "Üreticinin yayımladığı depo kapasitesi (L). KTM resmi sayfası belirtmiyorsa null."
   },
   "modeller": [
     {
@@ -405,7 +406,7 @@
       "tork_nm": 39,
       "agirlik_kg": 176,
       "agirlik_tipi": "islak",
-      "depo_l": null,
+      "depo_l": 14,
       "tuketim_l100": null,
       "kaynak_url": "https://www.ktm.com/en-int/models/adventure/2027-ktm-390-adventurex/technical-specifications.html",
       "erisim_tarihi": "2026-11-05"
@@ -437,7 +438,7 @@
       "tork_nm": 39,
       "agirlik_kg": 161,
       "agirlik_tipi": "islak",
-      "depo_l": null,
+      "depo_l": 9,
       "tuketim_l100": null,
       "kaynak_url": "https://www.ktm.com/en-int/models/supermoto/2027-ktm-390-smcr/technical-specifications.html",
       "erisim_tarihi": "2026-11-05"
@@ -453,7 +454,7 @@
       "tork_nm": null,
       "agirlik_kg": 167,
       "agirlik_tipi": "kuru",
-      "depo_l": null,
+      "depo_l": 13.5,
       "tuketim_l100": null,
       "kaynak_url": "https://www.ktm.com/en-int/models/naked-bike/2027-ktm-790-duke/technical-specifications.html",
       "erisim_tarihi": "2026-11-05"
@@ -469,7 +470,7 @@
       "tork_nm": 103,
       "agirlik_kg": 179,
       "agirlik_tipi": "kuru",
-      "depo_l": null,
+      "depo_l": 14.8,
       "tuketim_l100": null,
       "kaynak_url": "https://www.ktm.com/en-int/models/naked-bike/2027-ktm-990-duke/technical-specifications.html",
       "erisim_tarihi": "2026-11-05"
@@ -686,7 +687,7 @@
       "id": "yamaha-tracer-9-gt",
       "marka": "Yamaha",
       "model": "Tracer 9 GT",
-      "yil": null,
+      "yil": 2025,
       "cc": 890,
       "guc_hp": 119,
       "guc_kw": 87.5,

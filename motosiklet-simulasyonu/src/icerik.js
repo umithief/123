@@ -26,7 +26,7 @@ export const BOLUMLER = (modelSayisi) => [
     baslik: 'Karşılaştırmayı nasıl okumalı?',
     paragraflar: [
       'İki model arasında daha iyi olan değer ✓ işaretiyle vurgulanır: güç, tork, güç/ağırlık, depo ve menzilde büyük olan; ağırlık, 0-100 süresi, tüketim ve yakıt maliyetinde küçük olan. Motor hacmi tek başına bir üstünlük göstermediği için işaretlenmez.',
-      'Güç/ağırlık oranı hp/kg olarak verilir ve motosikletin kendi ağırlığıyla hesaplanır; sürücü dahil değildir. Ağırlık türüne dikkat edin: “ıslak” değer yağ ve yakıt dahil sürüşe hazır ağırlıktır, “kuru” değer yakıtsızdır. Farklı türlerdeki birkaç kilogramlık farkı temkinli okuyun.',
+      'Güç/ağırlık oranı bg/kg olarak verilir ve motosikletin kendi ağırlığıyla hesaplanır; sürücü dahil değildir. Ağırlık türüne dikkat edin: “ıslak” değer yağ ve yakıt dahil sürüşe hazır ağırlıktır, “kuru” değer yakıtsızdır. Farklı türlerdeki birkaç kilogramlık farkı temkinli okuyun.',
     ],
   },
   {
@@ -75,32 +75,36 @@ export const YONTEM = {
   id: 'nasil-hesapliyoruz',
   baslik: 'Nasıl hesaplıyoruz?',
   giris:
-    'Tahmini 0-100 km/s süresi güç/ağırlık oranından basit bir fizik modeliyle bulunur. Motosiklet ve sürücü tek bir kütle olarak ele alınır; hız 0,002 saniyelik adımlarla artırılır. Her adımda ivme, iki sınırdan küçük olanıdır: kalkış tutuşu ya da motorun tekerleğe verdiği güç. Bu ivmeden hava ve yuvarlanma direnci düşülür.',
-  formul: 'ivme = min(μ·g ; η·k·P ÷ (m·v)) − (½·ρ·CdA·v² + Crr·m·g) ÷ m',
+    'Tablodaki tahmini 0-100 km/s süresi ile aşağıdaki sürüş simülasyonu aynı fizik modelinden çıkar. Motosiklet ve sürücü tek bir kütle olarak ele alınır. Motorun torku vites oranıyla arka tekere aktarılır, hava ve yuvarlanma direnci düşülür, hız saniyede 240 adımla ilerletilir.',
+  formul: '(m + m_dönen) · ivme = min(T(n)·G·η ÷ r ; F_sınır) − ½·ρ·CdA·v² − Crr·m·g',
   maddeler: [
-    'P: üreticinin açıkladığı tepe güç (W). Yalnızca PS varsa 1 PS = 0,7355 kW ile çevrilir.',
+    'T(n): tam gaz tork eğrisi. Üreticinin açıkladığı tepe tork ve tepe güçten, açıklanmışsa kendi devirlerinde geçer; aradaki noktalar yumuşak bir eğriyle doldurulur. Yalnızca PS varsa 1 PS = 0,7355 kW ile çevrilir.',
     'm: motosiklet ağırlığı + 75 kg sürücü. Kuru ağırlıkta, depo kapasitesi biliniyorsa yakıt eklenir (0,745 kg/L).',
-    'η = 0,90 aktarma verimi; k = 0,85 hızlanma boyunca kullanılan ortalama güç oranı.',
-    'μ·g = 0,85 g kalkış ivmesi sınırı (lastik tutuşu ve ön tekerin kalkması).',
-    'ρ = 1,2 kg/m³ hava yoğunluğu; CdA = 0,45 m²; Crr = 0,015.',
+    'G ve η: şanzıman tipi ve vites sayısı üreticiden gelir; oranlar yayımlanmadığı için tipik bir dizi kullanılır. Aktarma verimi düz viteste 0,90, DCT’de 0,89, CVT’de 0,80.',
+    'F_sınır: kalkışta ön tekerin kalktığı ya da arka lastiğin kaydığı kuvvet. Dingil mesafesi, sele yüksekliği ve tutuş katsayısından bulunur (kuru zemin 1,1; ıslak zemin 0,6). Sürücünün bu sınırın yüzde 96’sını kullandığı varsayılır.',
+    'Vites geçişinde güç düz viteste 0,15 s, DCT’de 0,08 s kesilir; CVT’de kesinti yoktur.',
+    'ρ = 1,2 kg/m³ hava yoğunluğu (deniz seviyesi, 20 °C); CdA gövde tipine göre 0,37–0,58 m²; Crr = 0,015.',
   ],
   kapanis:
-    'Güç direnci karşılayamıyorsa ya da 60 saniyede 100 km/s’ye ulaşılamıyorsa sonuç “ulaşamıyor” yazılır. Güçlü modellerde kalkış sınırı belirleyici olduğundan sonuçlar 3,5 saniye civarında toplanır. Diğer hesaplar: güç/ağırlık (hp/kg) = kW × 1,341 ÷ ağırlık; menzil (km) = depo (L) ÷ tüketim (L/100 km) × 100; yakıt (L) = mesafe × tüketim ÷ 100; maliyet = yakıt × litre fiyatı.',
+    'Varsayımları, altı modelin yayımlanmış 0-100 değerleriyle karşılaştırarak ayarladık; en büyük fark yüzde 10 oldu. 40 saniyede 100 km/s’ye ulaşılamıyorsa “ulaşamıyor” yazılır. Diğer hesaplar: güç/ağırlık (bg/kg) = kW ÷ 0,7355 ÷ ağırlık (1 bg = 1 PS, metrik beygir); menzil (km) = depo (L) ÷ tüketim (L/100 km) × 100; yakıt (L) = mesafe × tüketim ÷ 100; maliyet = yakıt × litre fiyatı.',
 };
 
 export const SUR = {
   id: 'surus-simulasyonu',
   baslik: '2D sürüş simülasyonu',
   giris:
-    'Seçtiğiniz modelleri düz bir yolda 400 metrelik hızlanma yarışında canlandırır. A modelini siz sürersiniz; B modeli en iyi vites noktasında kendiliğinden vites değiştirir. Simülasyon kodu sayfa açılırken yüklenmez, yalnızca başlattığınızda indirilir.',
+    'Yukarıda seçtiğiniz iki modeli düz bir pistte yan yana kaldırın. Yarışı, zemini, rüzgârı, eğimi ve rakımı siz belirlersiniz; koşu bitince hız grafiğini ve ara süreleri görürsünüz.',
   kontroller: [
-    'Gaz: Boşluk ya da yukarı ok tuşu; dokunmatik ekranda “Gaz” düğmesini basılı tutun.',
-    'Vites yükselt: Sağ ok ya da E tuşu; dokunmatik ekranda “Vites ↑” düğmesi.',
-    'Yeniden başlat: R tuşu ya da “Tekrar” düğmesi. Otomatik vites seçeneği vitesleri sizin yerinize değiştirir.',
+    'Kalkış: üç sarı ışığın ardından yeşil yanınca gaza basın. Erken basarsanız start yeniden kurulur.',
+    'Gaz: Boşluk ya da yukarı ok tuşu; dokunmatik ekranda “Gaz” düğmesi. Basılı tutun.',
+    'Vites yükselt: Sağ ok ya da E tuşu; dokunmatik ekranda “Vites ↑” düğmesi. Otomatik vites açıkken ve CVT’li modellerde gerekmez.',
+    'R yeniden başlatır, P duraklatır. Motor sesi kapalı başlar.',
   ],
   fizik:
-    'Tork eğrisi, üreticinin tepe güç ve tork değerlerinden türetilen genel bir şekildir. Vites oranları modellerde yayımlanmadığı için altı vitesli varsayımsal bir kutu kullanılır. Hava direnci, yuvarlanma direnci, kalkış tutuşu ve vites geçişindeki güç kesintisi hesaba katılır. Kullanılan sabitler simülasyon kodunda belgelenmiştir.',
+    'Motor devirleri, şanzıman tipi, vites sayısı, dingil mesafesi ve lastik ölçüsü üreticinin yayımladığı değerlerdir. Yayımlanmayanların yerine varsayım kullanılır; aşağıdaki listede hangisinin hangisi olduğu yazar.',
 };
+
+export const YAYIN_TARIHI = '2026-11-05';
 
 export const UYARI = {
   baslik: 'Sonuçlar tahminidir.',
@@ -113,7 +117,7 @@ export const SSS = [
   {
     soru: '0-100 km/s süresi gerçek test sonucu mu?',
     cevap:
-      'Hayır. Süre, üreticinin güç ve ağırlık verisinden basit bir fizik modeliyle hesaplanan bir tahmindir. Gerçek süre sürücüye, lastiğe, yol yüzeyine, havaya ve motosikletin elektronik sistemlerine göre değişir.',
+      'Hayır. Süre, üreticinin yayımladığı güç, tork, ağırlık ve şanzıman bilgisinden bir fizik modeliyle hesaplanan tahmindir ve kusursuz bir kalkışı varsayar. Gerçek süre sürücüye, lastiğe, yol yüzeyine, havaya ve motosikletin elektronik sistemlerine göre değişir.',
   },
   {
     soru: 'Teknik veriler nereden geliyor?',
@@ -143,7 +147,12 @@ export const SSS = [
   {
     soru: 'Sürüş simülasyonu neyi canlandırır?',
     cevap:
-      'Seçtiğiniz modellerin düz yolda 400 metrelik hızlanma yarışını canlandırır. Tork eğrisi ve vites oranları varsayımsal değerlerle hesaplanır; sonuç tahminidir.',
+      'Seçtiğiniz iki modelin 0-100 km/s, 400 metre ya da 1000 metre hızlanma koşusunu canlandırır. A modelini siz sürebilir ya da ikisini de izleyebilirsiniz. Vites oranları ve tork eğrisinin ara noktaları varsayımdır; sonuç tahminidir.',
+  },
+  {
+    soru: 'Rüzgâr, yokuş ve rakım süreyi nasıl değiştirir?',
+    cevap:
+      'Karşı rüzgâr hava direncini, yokuş ise yerçekiminin geri çeken payını artırır; ikisi de en çok düşük güçlü modelleri yavaşlatır. Rakım arttıkça hava seyrelir: motor gücü düşer, hava direnci de azalır. Islak zeminde kalkış tutuşu azaldığı için güçlü modeller daha çok zaman kaybeder.',
   },
 ];
 

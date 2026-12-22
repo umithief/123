@@ -1,250 +1,432 @@
 {
-  "tarih": "2026-11-05T14:58:22.941Z",
+ "masaustu-sayfa": {
+  "tarih": "2026-12-22T18:12:58.738Z",
   "profiller": {
-    "masaustu": {
-      "kontroller": [
-        {
-          "baslik": "Sayfa hatasız açılır; Faz 2 kodu yüklenmez",
-          "durum": "geçti",
-          "sure_ms": 6,
-          "veri": {
-            "js_istekleri": [
-              "/assets/msim-chunk-G624UIJJ.js",
-              "/assets/msim-3WESM346.js",
-              "/assets/early-access-6b376a32.js"
-            ]
-          }
-        },
-        {
-          "baslik": "SSG HTML ile istemci DOM'u birebir aynı (varsayılan durum)",
-          "durum": "geçti",
-          "sure_ms": 30,
-          "veri": {
-            "karakter": 33538
-          }
-        },
-        {
-          "baslik": "Parametreli adreste istemci çıktısı Node SSG render'ı ile birebir aynı",
-          "durum": "geçti",
-          "sure_ms": 714,
-          "veri": {
-            "cls": 0.0004160021279529992
-          }
-        },
-        {
-          "baslik": "Model arama, marka/yıl filtresi ve seçim",
-          "durum": "geçti",
-          "sure_ms": 129,
-          "veri": {
-            "a_390_secenek": 4
-          }
-        },
-        {
-          "baslik": "İki model yan yana; daha iyi değer vurgulanır",
-          "durum": "geçti",
-          "sure_ms": 327
-        },
-        {
-          "baslik": "Paylaşım URL'i aynı karşılaştırmayı açar; kopyalama çalışır",
-          "durum": "geçti",
-          "sure_ms": 722,
-          "veri": {
-            "url": "https://motonom.app/motosiklet-simulasyonu?a=yamaha-mt-07&b=honda-cb650r"
-          }
-        },
-        {
-          "baslik": "Rota yakıt maliyeti (km ve litre fiyatı kullanıcıdan)",
-          "durum": "geçti",
-          "sure_ms": 107
-        },
-        {
-          "baslik": "Klavye ile gezinme ve seçim, görünür odak",
-          "durum": "geçti",
-          "sure_ms": 189,
-          "veri": {
-            "sekme_sirasi": [
-              "msim-a-marka",
-              "msim-a-yil",
-              "msim-a-model",
-              "msim-b-ara",
-              "msim-b-marka",
-              "msim-b-yil",
-              "msim-b-model",
-              "Karşılaştır",
-              "motosiklet rotaları",
-              "rotalar",
-              "msim-km",
-              "msim-fiyat"
-            ]
-          }
-        },
-        {
-          "baslik": "Erişilebilirlik: axe-core WCAG 2.1 A/AA (araç, simülasyon, metin, SSS)",
-          "durum": "geçti",
-          "sure_ms": 640,
-          "veri": {
-            "ihlal": [],
-            "gecen": 27
-          }
-        },
-        {
-          "baslik": "Faz 2: başlatınca yüklenir, yarış biter, kare hızı",
-          "durum": "geçti",
-          "sure_ms": 15695,
-          "veri": {
-            "fps": 60.2,
-            "panel": "400 m bitti. A · Yamaha MT-07: 12,38 s, çizgide 173 km/s, 0-100: 4,0 s · B · Honda CB650R: 11,89 s, çizgide 185 km/s, 0-100: 3,9 s. Sonuçlar tahminidir."
-          }
-        },
-        {
-          "baslik": "Erken erişim formu korunur; /api/early-access mock'lanır",
-          "durum": "geçti",
-          "sure_ms": 7,
-          "veri": {
-            "not": "Masaüstünde bu şablonda satır içi form yok; yapışkan form yalnızca ≤720 px’te görünür (sitenin mevcut davranışı)."
-          }
-        },
-        {
-          "baslik": "Açılışta yerleşim kayması (CLS) ≈ 0",
-          "durum": "geçti",
-          "sure_ms": 3794,
-          "veri": {
-            "cls": 0
-          }
-        },
-        {
-          "baslik": "Dış ağ isteği yok (gerçek form gönderimi yok)",
-          "durum": "geçti",
-          "sure_ms": 0
-        }
-      ],
-      "olcumler": {
-        "cls_parametreli": 0.0004,
-        "axe": {
-          "ihlal": [],
-          "gecen": 27
-        },
-        "fps": 60.2,
-        "fps_kosulu": "masaüstü",
-        "cls_acilis": 0
+   "masaustu": {
+    "kontroller": [
+     {
+      "baslik": "Sayfa hatasız açılır; Faz 2 kodu yüklenmez",
+      "durum": "geçti",
+      "sure_ms": 2,
+      "veri": {
+       "js_istekleri": [
+        "/assets/msim-chunk-EUAXSD5W.js",
+        "/assets/msim-MVO3UN5G.js",
+        "/assets/msim-ea-CFE292B5.js"
+       ]
       }
-    },
-    "mobil": {
-      "kontroller": [
-        {
-          "baslik": "Sayfa hatasız açılır; Faz 2 kodu yüklenmez",
-          "durum": "geçti",
-          "sure_ms": 6,
-          "veri": {
-            "js_istekleri": [
-              "/assets/msim-chunk-G624UIJJ.js",
-              "/assets/msim-3WESM346.js",
-              "/assets/early-access-6b376a32.js"
-            ]
-          }
-        },
-        {
-          "baslik": "SSG HTML ile istemci DOM'u birebir aynı (varsayılan durum)",
-          "durum": "geçti",
-          "sure_ms": 24,
-          "veri": {
-            "karakter": 33538
-          }
-        },
-        {
-          "baslik": "Parametreli adreste istemci çıktısı Node SSG render'ı ile birebir aynı",
-          "durum": "geçti",
-          "sure_ms": 663,
-          "veri": {
-            "cls": 0
-          }
-        },
-        {
-          "baslik": "Model arama, marka/yıl filtresi ve seçim",
-          "durum": "geçti",
-          "sure_ms": 115,
-          "veri": {
-            "a_390_secenek": 4
-          }
-        },
-        {
-          "baslik": "İki model yan yana; daha iyi değer vurgulanır",
-          "durum": "geçti",
-          "sure_ms": 656
-        },
-        {
-          "baslik": "Paylaşım URL'i aynı karşılaştırmayı açar; kopyalama çalışır",
-          "durum": "geçti",
-          "sure_ms": 754,
-          "veri": {
-            "url": "https://motonom.app/motosiklet-simulasyonu?a=yamaha-mt-07&b=honda-cb650r"
-          }
-        },
-        {
-          "baslik": "Rota yakıt maliyeti (km ve litre fiyatı kullanıcıdan)",
-          "durum": "geçti",
-          "sure_ms": 124
-        },
-        {
-          "baslik": "Erişilebilirlik: axe-core WCAG 2.1 A/AA (araç, simülasyon, metin, SSS)",
-          "durum": "geçti",
-          "sure_ms": 564,
-          "veri": {
-            "ihlal": [],
-            "gecen": 27
-          }
-        },
-        {
-          "baslik": "Faz 2: başlatınca yüklenir, yarış biter, kare hızı",
-          "durum": "geçti",
-          "sure_ms": 15978,
-          "veri": {
-            "fps": 60.2,
-            "panel": "400 m bitti. A · Yamaha MT-07: 12,38 s, çizgide 173 km/s, 0-100: 4,0 s · B · Honda CB650R: 11,89 s, çizgide 185 km/s, 0-100: 3,9 s. Sonuçlar tahminidir."
-          }
-        },
-        {
-          "baslik": "Erken erişim formu korunur; /api/early-access mock'lanır",
-          "durum": "geçti",
-          "sure_ms": 87,
-          "veri": {
-            "mock_istek": {
-              "yontem": "POST",
-              "govde": "{\"email\":\"test@example.com\"}"
-            }
-          }
-        },
-        {
-          "baslik": "Açılışta yerleşim kayması (CLS) ≈ 0",
-          "durum": "geçti",
-          "sure_ms": 3770,
-          "veri": {
-            "cls": 0
-          }
-        },
-        {
-          "baslik": "Dış ağ isteği yok (gerçek form gönderimi yok)",
-          "durum": "geçti",
-          "sure_ms": 0
-        }
-      ],
-      "olcumler": {
-        "cls_parametreli": 0,
-        "axe": {
-          "ihlal": [],
-          "gecen": 27
-        },
-        "fps": 60.2,
-        "fps_kosulu": "Pixel 7 emülasyonu, CPU 4x yavaşlatılmış",
-        "cls_acilis": 0
+     },
+     {
+      "baslik": "SSG HTML ile istemci DOM'u birebir aynı (varsayılan durum)",
+      "durum": "geçti",
+      "sure_ms": 21,
+      "veri": {
+       "karakter": 40534
       }
+     },
+     {
+      "baslik": "Parametreli adreste istemci çıktısı Node SSG render'ı ile birebir aynı",
+      "durum": "geçti",
+      "sure_ms": 769,
+      "veri": {
+       "cls": 0
+      }
+     },
+     {
+      "baslik": "Model arama, marka/yıl filtresi ve seçim",
+      "durum": "geçti",
+      "sure_ms": 113,
+      "veri": {
+       "a_390_secenek": 4
+      }
+     },
+     {
+      "baslik": "İki model yan yana; daha iyi değer vurgulanır",
+      "durum": "geçti",
+      "sure_ms": 318
+     },
+     {
+      "baslik": "Paylaşım URL'i aynı karşılaştırmayı açar; kopyalama çalışır",
+      "durum": "geçti",
+      "sure_ms": 766,
+      "veri": {
+       "url": "https://motonom.app/motosiklet-simulasyonu?a=yamaha-mt-07&b=honda-cb650r"
+      }
+     },
+     {
+      "baslik": "Rota yakıt maliyeti (km ve litre fiyatı kullanıcıdan)",
+      "durum": "geçti",
+      "sure_ms": 73
+     },
+     {
+      "baslik": "Klavye ile gezinme ve seçim, görünür odak",
+      "durum": "geçti",
+      "sure_ms": 83,
+      "veri": {
+       "sekme_sirasi": [
+        "msim-a-marka",
+        "msim-a-yil",
+        "msim-a-model",
+        "msim-b-ara",
+        "msim-b-marka",
+        "msim-b-yil",
+        "msim-b-model",
+        "Karşılaştır",
+        "motosiklet rotaları",
+        "rotalar",
+        "msim-km",
+        "msim-fiyat"
+       ]
+      }
+     },
+     {
+      "baslik": "Erişilebilirlik: axe-core WCAG 2.1 A/AA (araç, simülasyon, metin, SSS)",
+      "durum": "geçti",
+      "sure_ms": 433,
+      "veri": {
+       "ihlal": [],
+       "gecen": 28
+      }
+     },
+     {
+      "baslik": "Erken erişim formu korunur; /api/early-access mock'lanır",
+      "durum": "geçti",
+      "sure_ms": 9,
+      "veri": {
+       "not": "Masaüstünde bu şablonda satır içi form yok; yapışkan form yalnızca ≤720 px’te görünür (sitenin mevcut davranışı)."
+      }
+     },
+     {
+      "baslik": "Açılışta yerleşim kayması (CLS) ≈ 0",
+      "durum": "geçti",
+      "sure_ms": 3036,
+      "veri": {
+       "cls": 0
+      }
+     },
+     {
+      "baslik": "Dış ağ isteği yok (gerçek form gönderimi yok)",
+      "durum": "geçti",
+      "sure_ms": 0
+     }
+    ],
+    "olcumler": {
+     "cls_parametreli": 0,
+     "axe": {
+      "ihlal": [],
+      "gecen": 28
+     },
+     "cls_acilis": 0
     }
+   }
   },
   "genel": {
-    "html_uzantili_adres": "308 → /motosiklet-simulasyonu",
-    "veri_dosyasi": "200 · 45 model",
-    "title_karakter": 66,
-    "title_piksel_arial20": 601
+   "html_uzantili_adres": "308 → /motosiklet-simulasyonu",
+   "veri_dosyasi": "200 · 45 model",
+   "title_karakter": 66,
+   "title_piksel_arial20": 601
   },
   "hata_sayisi": 0
+ },
+ "masaustu-yaris": {
+  "tarih": "2026-12-22T18:12:30.571Z",
+  "profiller": {
+   "masaustu": {
+    "kontroller": [
+     {
+      "baslik": "Simülasyon: başlatınca yüklenir, 400 m koşusu beklenen süreyi verir, kare hızı",
+      "durum": "geçti",
+      "sure_ms": 15597,
+      "veri": {
+       "fps": 60,
+       "a_s": 12.192124886917428,
+       "b_s": 11.63390639630766
+      }
+     },
+     {
+      "baslik": "Koşu raporu: tablo, grafik, imleç; axe ihlali yok; taşma yok",
+      "durum": "geçti",
+      "sure_ms": 515
+     },
+     {
+      "baslik": "Dış ağ isteği yok (gerçek form gönderimi yok)",
+      "durum": "geçti",
+      "sure_ms": 0
+     }
+    ],
+    "olcumler": {
+     "fps": 60,
+     "fps_kosulu": "masaüstü, yazılımsal çizim (GPU yok)"
+    }
+   }
+  },
+  "genel": {
+   "html_uzantili_adres": "308 → /motosiklet-simulasyonu",
+   "veri_dosyasi": "200 · 45 model",
+   "title_karakter": 66,
+   "title_piksel_arial20": 601
+  },
+  "hata_sayisi": 0
+ },
+ "masaustu-oyun": {
+  "tarih": "2026-12-22T18:12:58.626Z",
+  "profiller": {
+   "masaustu": {
+    "kontroller": [
+     {
+      "baslik": "Erken çıkış, manuel vites, duraklatma ve yeniden başlatma",
+      "durum": "geçti",
+      "sure_ms": 8904
+     },
+     {
+      "baslik": "Ayarlar: 0-100, ıslak zemin, izleme; koşullar sonucu ve metni değiştirir",
+      "durum": "geçti",
+      "sure_ms": 12670,
+      "veri": {
+       "islak_ruzgarli_0_100": 9.42
+      }
+     },
+     {
+      "baslik": "Eksik verili model, CVT model ve model değiştirme",
+      "durum": "geçti",
+      "sure_ms": 364
+     },
+     {
+      "baslik": "Ayar seçildikten sonra Boşluk gaz verir; onay kutusunda ve metin alanında vermez",
+      "durum": "geçti",
+      "sure_ms": 2984
+     },
+     {
+      "baslik": "Azaltılmış hareket tercihi: simülasyon çalışır; yükleme CLS ≈ 0",
+      "durum": "geçti",
+      "sure_ms": 4378,
+      "veri": {
+       "cls": 0
+      }
+     },
+     {
+      "baslik": "Dış ağ isteği yok (gerçek form gönderimi yok)",
+      "durum": "geçti",
+      "sure_ms": 0
+     }
+    ],
+    "olcumler": {}
+   }
+  },
+  "genel": {
+   "html_uzantili_adres": "308 → /motosiklet-simulasyonu",
+   "veri_dosyasi": "200 · 45 model",
+   "title_karakter": 66,
+   "title_piksel_arial20": 601
+  },
+  "hata_sayisi": 0
+ },
+ "mobil-sayfa": {
+  "tarih": "2026-12-22T18:12:58.613Z",
+  "profiller": {
+   "mobil": {
+    "kontroller": [
+     {
+      "baslik": "Sayfa hatasız açılır; Faz 2 kodu yüklenmez",
+      "durum": "geçti",
+      "sure_ms": 2,
+      "veri": {
+       "js_istekleri": [
+        "/assets/msim-chunk-EUAXSD5W.js",
+        "/assets/msim-MVO3UN5G.js",
+        "/assets/msim-ea-CFE292B5.js"
+       ]
+      }
+     },
+     {
+      "baslik": "SSG HTML ile istemci DOM'u birebir aynı (varsayılan durum)",
+      "durum": "geçti",
+      "sure_ms": 24,
+      "veri": {
+       "karakter": 40534
+      }
+     },
+     {
+      "baslik": "Parametreli adreste istemci çıktısı Node SSG render'ı ile birebir aynı",
+      "durum": "geçti",
+      "sure_ms": 790,
+      "veri": {
+       "cls": 0
+      }
+     },
+     {
+      "baslik": "Model arama, marka/yıl filtresi ve seçim",
+      "durum": "geçti",
+      "sure_ms": 101,
+      "veri": {
+       "a_390_secenek": 4
+      }
+     },
+     {
+      "baslik": "İki model yan yana; daha iyi değer vurgulanır",
+      "durum": "geçti",
+      "sure_ms": 443
+     },
+     {
+      "baslik": "Paylaşım URL'i aynı karşılaştırmayı açar; kopyalama çalışır",
+      "durum": "geçti",
+      "sure_ms": 781,
+      "veri": {
+       "url": "https://motonom.app/motosiklet-simulasyonu?a=yamaha-mt-07&b=honda-cb650r"
+      }
+     },
+     {
+      "baslik": "Rota yakıt maliyeti (km ve litre fiyatı kullanıcıdan)",
+      "durum": "geçti",
+      "sure_ms": 71
+     },
+     {
+      "baslik": "Erişilebilirlik: axe-core WCAG 2.1 A/AA (araç, simülasyon, metin, SSS)",
+      "durum": "geçti",
+      "sure_ms": 363,
+      "veri": {
+       "ihlal": [],
+       "gecen": 28
+      }
+     },
+     {
+      "baslik": "Erken erişim formu korunur; /api/early-access mock'lanır",
+      "durum": "geçti",
+      "sure_ms": 3099,
+      "veri": {
+       "mock_istek": {
+        "yontem": "POST",
+        "govde": "{\"email\":\"test@example.com\"}"
+       }
+      }
+     },
+     {
+      "baslik": "Açılışta yerleşim kayması (CLS) ≈ 0",
+      "durum": "geçti",
+      "sure_ms": 2958,
+      "veri": {
+       "cls": 0
+      }
+     },
+     {
+      "baslik": "Dış ağ isteği yok (gerçek form gönderimi yok)",
+      "durum": "geçti",
+      "sure_ms": 0
+     }
+    ],
+    "olcumler": {
+     "cls_parametreli": 0,
+     "axe": {
+      "ihlal": [],
+      "gecen": 28
+     },
+     "cls_acilis": 0
+    }
+   }
+  },
+  "genel": {
+   "html_uzantili_adres": "308 → /motosiklet-simulasyonu",
+   "veri_dosyasi": "200 · 45 model",
+   "title_karakter": 66,
+   "title_piksel_arial20": 601
+  },
+  "hata_sayisi": 0
+ },
+ "mobil-yaris": {
+  "tarih": "2026-12-22T18:12:12.861Z",
+  "profiller": {
+   "mobil": {
+    "kontroller": [
+     {
+      "baslik": "Simülasyon: başlatınca yüklenir, 400 m koşusu beklenen süreyi verir, kare hızı",
+      "durum": "geçti",
+      "sure_ms": 16134,
+      "veri": {
+       "fps": 53.3,
+       "a_s": 12.192124886917428,
+       "b_s": 11.63390639630766
+      }
+     },
+     {
+      "baslik": "Koşu raporu: tablo, grafik, imleç; axe ihlali yok; taşma yok",
+      "durum": "geçti",
+      "sure_ms": 483
+     },
+     {
+      "baslik": "Dış ağ isteği yok (gerçek form gönderimi yok)",
+      "durum": "geçti",
+      "sure_ms": 0
+     }
+    ],
+    "olcumler": {
+     "fps": 53.3,
+     "fps_kosulu": "Pixel 7 emülasyonu, CPU 4x yavaşlatılmış, yazılımsal çizim (GPU yok)"
+    }
+   }
+  },
+  "genel": {
+   "html_uzantili_adres": "308 → /motosiklet-simulasyonu",
+   "veri_dosyasi": "200 · 45 model",
+   "title_karakter": 66,
+   "title_piksel_arial20": 601
+  },
+  "hata_sayisi": 0
+ },
+ "mobil-oyun": {
+  "tarih": "2026-12-22T18:12:58.952Z",
+  "profiller": {
+   "mobil": {
+    "kontroller": [
+     {
+      "baslik": "Erken çıkış, manuel vites, duraklatma ve yeniden başlatma",
+      "durum": "geçti",
+      "sure_ms": 8584
+     },
+     {
+      "baslik": "Ayarlar: 0-100, ıslak zemin, izleme; koşullar sonucu ve metni değiştirir",
+      "durum": "geçti",
+      "sure_ms": 12556,
+      "veri": {
+       "islak_ruzgarli_0_100": 9.42
+      }
+     },
+     {
+      "baslik": "Eksik verili model, CVT model ve model değiştirme",
+      "durum": "geçti",
+      "sure_ms": 252
+     },
+     {
+      "baslik": "Zayıf cihaz: kare süresi yetmezse çözünürlük düşer",
+      "durum": "geçti",
+      "sure_ms": 2154,
+      "veri": {
+       "once": 2,
+       "sonra": 1.5
+      }
+     },
+     {
+      "baslik": "Azaltılmış hareket tercihi: simülasyon çalışır; yükleme CLS ≈ 0",
+      "durum": "geçti",
+      "sure_ms": 4657,
+      "veri": {
+       "cls": 0.0006334821945969969
+      }
+     },
+     {
+      "baslik": "Dış ağ isteği yok (gerçek form gönderimi yok)",
+      "durum": "geçti",
+      "sure_ms": 0
+     }
+    ],
+    "olcumler": {}
+   }
+  },
+  "genel": {
+   "html_uzantili_adres": "308 → /motosiklet-simulasyonu",
+   "veri_dosyasi": "200 · 45 model",
+   "title_karakter": 66,
+   "title_piksel_arial20": 601
+  },
+  "hata_sayisi": 0
+ }
 }

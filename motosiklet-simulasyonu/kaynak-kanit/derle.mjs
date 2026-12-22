@@ -76,7 +76,7 @@ for (const f of ['honda-1.json', 'honda-2.json']) {
 // Güç: Yamaha kW ve PS yazar. PS değeri guc_hp'ye (üreticinin beygir değeri), kW değeri guc_kw'ye.
 // Ağırlık: "Ağırlık (dolu yağ ve yakıt tankı dahil)" / "Islak ağırlık" → islak.
 // Yıl: sayfa başlığındaki yıl; başlıkta yoksa resmi model listesindeki bağlantının # parçası
-// (yamaha-liste.json). Başlık ile liste çelişirse null.
+// (yamaha-liste.json). İkisi çelişirse teknik verinin okunduğu sayfanın başlığı esas alınır.
 const YAMAHA_AD = {
   'mt-07': 'MT-07', 'mt-125-2026': 'MT-125', r125: 'R125', 'mt-03': 'MT-03', r3: 'R3', 'mt-09': 'MT-09',
   xsr900: 'XSR900', 'tracer-9-gt': 'Tracer 9 GT', 'xmax-250': 'XMAX 250',
@@ -96,9 +96,7 @@ for (const f of ['yamaha-1.json', 'yamaha-2.json']) {
     const ag = deger(/ağırlık/i);
     const agStd = ag.match(/Standart manuel[^:]*:\s*([\d.,]+)\s*kg/i) || ag.match(/([\d.,]+)\s*kg/i);
     const baslikYil = (p.title || '').match(/\|\s*(20\d\d)\s*\|/);
-    const lYil = listeYili(p.p);
-    let yil = baslikYil ? Number(baslikYil[1]) : lYil;
-    if (baslikYil && lYil && Number(baslikYil[1]) !== lYil) yil = null; // çelişki (Tracer 9 GT: başlık 2025, liste 2027)
+    const yil = baslikYil ? Number(baslikYil[1]) : listeYili(p.p); // Tracer 9 GT: başlık 2025, liste 2027 → 2025
     ekle({
       id: `yamaha-${slug.replace(/-2026$/, '')}`,
       marka: 'Yamaha', model: YAMAHA_AD[slug], yil,
@@ -119,7 +117,9 @@ for (const f of ['yamaha-1.json', 'yamaha-2.json']) {
 // Kaynak: /en-int/models/<kategori>/<yıl-model>/technical-specifications.html satırları.
 // Güç yalnızca PS olarak yazılı → guc_hp = PS, guc_kw = null (kW yayımlanmamış).
 // Ağırlık: "Weight fully fueled" varsa islak; yoksa "Weight (without fuel)" → kuru (yakıtsız).
-// Depo kapasitesi ve tüketim bu sayfalarda yok → null. Yıl: sayfa başlığı.
+// Depo: "Tank capacity (approx.)" satırı (ktm-depo.json); satırı olmayan modelde null. Tüketim yayımlanmamış → null.
+// Yıl: sayfa başlığı.
+const ktmDepo = new Map(oku('ktm-depo.json').kayitlar.map((k) => [k.u, esles(k.satir, /([\d.,]+)\s*l$/)]));
 for (const p of oku('ktm-1.json').pages) {
   const s = p.spec || {};
   const m = p.title.match(/(20\d\d) KTM (.+?) \| KTM/);
@@ -134,7 +134,7 @@ for (const p of oku('ktm-1.json').pages) {
     tork_nm: esles(s.Torque || '', /([\d.,]+)\s*Nm/),
     agirlik_kg: esles(dolu || yakitsiz || '', /([\d.,]+)\s*kg/),
     agirlik_tipi: dolu ? 'islak' : 'kuru',
-    depo_l: null,
+    depo_l: ktmDepo.get(p.u) ?? null,
     tuketim_l100: null,
     kaynak_url: p.u,
   });
@@ -218,7 +218,8 @@ const cikti = {
     guc_hp: 'Üreticinin beygir gücü olarak yayımladığı değer (Honda "HP", Yamaha/KTM/Suzuki "PS", BMW "bg/hp" yazar). Metrik beygirdir; çevrim yapılmamıştır.',
     guc_kw: 'Üreticinin yayımladığı kW değeri. Yayımlanmamışsa null (KTM).',
     agirlik_tipi: 'islak: sürüşe hazır / dolu depo ile; kuru: yakıtsız (KTM "Weight (without fuel)").',
-    tuketim_l100: 'Üreticinin yayımladığı yakıt tüketimi (WMTC), L/100 km.',
+    tuketim_l100: 'Üreticinin yayımladığı yakıt tüketimi (WMTC), L/100 km. Yayımlanmamışsa null (KTM).',
+    depo_l: 'Üreticinin yayımladığı depo kapasitesi (L). KTM resmi sayfası belirtmiyorsa null.',
   },
   modeller: kayitlar.map((k) => Object.fromEntries(SIRA.map((a) => [a, k[a] ?? null]))),
 };

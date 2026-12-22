@@ -15,6 +15,7 @@ import * as esbuild from 'esbuild';
 import { kahramanHtml, anaHtml, jsonLd, BASLIK, ACIKLAMA, KANONIK } from './src/ssg.js';
 import { durumOku } from './src/sayfa.js';
 import { ALAN, YOL } from './src/icerik.js';
+import { modelleriOku } from './veri/oku.mjs';
 
 const KOK = path.dirname(fileURLToPath(import.meta.url));
 const arg = (ad, vars) => { const i = process.argv.indexOf('--' + ad); return i > 0 ? process.argv[i + 1] : vars; };
@@ -56,7 +57,8 @@ for (const m of veri.modeller) {
 }
 if (veri.modeller.length < 40) hata('en az 40 model gerekli');
 // İstemci paketine kaynak URL'leri ve erişim tarihleri girmez (sayfada görünmez, yalnızca veri dosyasında).
-const istemciVerisi = veri.modeller.map(({ kaynak_url, erisim_tarihi, ...m }) => m);
+const modeller = modelleriOku(); // ek sürüş verisi (devir, şanzıman, lastik…) `ek` alanında
+const istemciVerisi = modeller.map(({ kaynak_url, erisim_tarihi, ...m }) => m);
 
 // ------------------------------------------------------------------ JS / CSS (hash'li yeni dosyalar)
 const ASSETS = path.join(OUT, 'site/assets');
@@ -85,7 +87,18 @@ const girisYolu = '/' + path.relative(path.join(OUT, 'site'), giris[0]).split(pa
 const statikIcerik = giris[1].imports.filter((i) => i.kind === 'import-statement').map((i) => '/' + path.relative(path.join(OUT, 'site'), i.path).split(path.sep).join('/'));
 const tembel = giris[1].imports.filter((i) => i.kind === 'dynamic-import').map((i) => '/' + path.relative(path.join(OUT, 'site'), i.path).split(path.sep).join('/'));
 const cssYolu = '/' + path.relative(path.join(OUT, 'site'), Object.keys(css.metafile.outputs)[0]).split(path.sep).join('/');
-if (!tembel.length) hata('Faz 2 (yaris.js) ayrı bir tembel parça olarak üretilmedi');
+if (!tembel.length) hata('sürüş simülasyonu (oyun.js) ayrı bir tembel parça olarak üretilmedi');
+
+/** Hazır dosyayı içerik özetiyle adlandırıp kopyalar: msim-<ad>-<HASH8>.<uzantı> */
+function hashliKopya(kaynak, ad) {
+  const b = fs.readFileSync(path.join(KOK, 'src', kaynak));
+  const yol = `/assets/msim-${ad}-${crypto.createHash('sha256').update(b).digest('hex').slice(0, 8).toUpperCase()}${path.extname(kaynak)}`;
+  fs.writeFileSync(path.join(OUT, 'site', yol), b);
+  return yol;
+}
+const posterYolu = hashliKopya('poster.webp', 'poster');
+const ogYolu = hashliKopya('paylasim.png', 'og');
+const eaYolu = hashliKopya('erken-erisim.js', 'ea'); // sitenin betiği + başarı mesajı 3 sn görünür kalır
 
 // Var olan dosya adları yeniden kullanılmaz.
 for (const f of fs.readdirSync(ASSETS)) {
@@ -96,10 +109,11 @@ for (const f of fs.readdirSync(ASSETS)) {
 const sablonYolu = path.join(SITE, SABLON);
 if (!fs.existsSync(sablonYolu)) hata('şablon bulunamadı: ' + sablonYolu);
 let html = oku(sablonYolu);
-const durum = durumOku('', veri.modeller);
-const ld = jsonLd(veri.modeller.length);
+const durum = durumOku('', modeller);
 const ldEtiket = (o, id) => `<script type="application/ld+json" id="${id}">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-const ogResim = `${ALAN}/og-image.png`;
+const ogResim = ALAN + ogYolu;
+const ogAlt = 'Motonom motosiklet simülasyonu: iki modelin tahmini 0-100 hızlanma eğrisi';
+const ld = jsonLd(modeller.length, ogResim);
 const e = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 html = birKez(html, /<title>[^<]*<\/title>/, `<title>${e(BASLIK)}</title>`, 'title');
@@ -113,7 +127,7 @@ html = birKez(html, /<meta property="og:description" content="[^"]*" \/>/, `<met
 html = birKez(html, /<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${ogResim}" />`, 'og:image');
 html = birKez(html, /<meta property="og:image:width" content="[^"]*" \/>/, '<meta property="og:image:width" content="1200" />', 'og:image:width');
 html = birKez(html, /<meta property="og:image:height" content="[^"]*" \/>/, '<meta property="og:image:height" content="630" />', 'og:image:height');
-html = birKez(html, /<meta property="og:image:alt" content="[^"]*" \/>/, '<meta property="og:image:alt" content="Motonom" />', 'og:image:alt');
+html = birKez(html, /<meta property="og:image:alt" content="[^"]*" \/>/, `<meta property="og:image:alt" content="${ogAlt}" />\n    <meta property="og:image:type" content="image/png" />\n    <meta name="twitter:image:alt" content="${ogAlt}" />`, 'og:image:alt');
 html = birKez(html, /<meta name="twitter:url" content="[^"]*" \/>/, `<meta name="twitter:url" content="${KANONIK}" />`, 'twitter:url');
 html = birKez(html, /<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${e(BASLIK)}" />`, 'twitter:title');
 html = birKez(html, /<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${e(ACIKLAMA)}" />`, 'twitter:description');
@@ -127,10 +141,12 @@ const basEk = `${ldEtiket(ld.webApp, 'msim-ld-webapp')}\n    ${ldEtiket(ld.faq, 
   + statikIcerik.map((p) => `<link rel="modulepreload" href="${p}" />\n    `).join('');
 html = birKez(html, /<link rel="manifest" href="\/site\.webmanifest" \/>\n\s*/, `<link rel="manifest" href="/site.webmanifest" />\n\n    ${basEk}`, 'manifest');
 // Gövde: site başlığı ile alt bilgi arasındaki her şey (şablon sayfanın kahraman bölümü ve <main>) değişir.
-const govde = kahramanHtml() + '\n' + anaHtml(veri.modeller, durum, TARIH);
+const govde = kahramanHtml() + '\n' + anaHtml(modeller, durum, TARIH, posterYolu);
 html = birKez(html, /<\/header>[\s\S]*?<footer class="site-footer"/, `</header>${govde}<footer class="site-footer"`, 'gövde');
 html = birKez(html, /<script src="\/assets\/a2-hesap-[0-9a-f]+\.js" defer><\/script>\n?/, `<script type="module" src="${girisYolu}"></script>\n`, 'sayfa betiği');
-if (!/<script src="\/assets\/early-access-[0-9a-f]+\.js" defer><\/script>/.test(html)) hata('erken erişim betiği şablonda yok; form korunamaz');
+html = birKez(html, /<script src="\/assets\/early-access-[0-9a-f]+\.js" defer><\/script>/, `<script src="${eaYolu}" defer></script>`, 'erken erişim betiği');
+// Rehber sayfalarının yüzen içindekiler kutusu araç sayfasında simülasyonun üstüne biner; yüklenmez.
+html = html.replace(/<script src="\/assets\/mz-toc-[0-9a-f]+\.js" defer><\/script>/, '').replace(/<script id="mz-ux-polish-js">[\s\S]*?<\/script>/, '');
 if (/aggregateRating|"Review"/.test(html)) hata('sayfada değerlendirme şeması olmamalı');
 
 yaz(path.join(OUT, 'site', SAYFA_DOSYASI), html);

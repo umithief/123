@@ -7,6 +7,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SSS, BASLIK, KANONIK } from '../src/icerik.js';
+import { VARSAYIM, YUZ_SINIRI } from '../src/hesap.js';
+import { ADIM } from '../src/sim/dinamik.js';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.join(KOK, 'test/canli-anlik');
@@ -64,7 +66,7 @@ test('300-500 kelime açıklayıcı metin, yöntem bölümü ve tahmin uyarısı
   const kelime = ['neyi-gosterir', 'nasil-okunur', 'a2-uygunlugu', 'rota-planlama'].map((id) => metin(bolum(id)).split(' ').filter(Boolean).length).reduce((a, b) => a + b, 0);
   assert.ok(kelime >= 300 && kelime <= 500, `açıklayıcı metin ${kelime} kelime`);
   const yontem = metin(bolum('nasil-hesapliyoruz'));
-  for (const k of ['0,85 g', '0,90', '0,85', '75 kg', 'CdA = 0,45', 'Crr = 0,015', 'menzil (km) = depo (L) ÷ tüketim']) assert.ok(yontem.includes(k), `yöntemde "${k}" yok`);
+  for (const k of ['min(T(n)·G·η ÷ r ; F_sınır)', 'düz viteste 0,90', 'CVT’de 0,80', '75 kg', 'CdA gövde tipine göre 0,37–0,58', 'Crr = 0,015', 'menzil (km) = depo (L) ÷ tüketim']) assert.ok(yontem.includes(k), `yöntemde "${k}" yok`);
   assert.ok((metin(html).match(/Sonuçlar tahminidir\./g) || []).length >= 2);
 });
 
@@ -72,7 +74,8 @@ test('iç linkler: ehliyet rehberleri, kaç cc, 125 cc, markalar, rotalar', () =
   for (const href of ['/rehber/motosiklet-ehliyeti-siniflari', '/rehber/a2-ehliyet', '/rehber/a1-ehliyet', '/rehber/kac-cc-motor-hangi-ehliyet', '/125-cc-motosikletler', '/motosiklet-markalari', '/motosiklet-rotalari', '/rotalar', '/rehber/yeni-baslayanlar-icin-kolay-motosiklet-rotalari', '/a2-uygun-mu', '/yakit-hesaplama']) {
     assert.ok(html.includes(`href="${href}"`), `${href} linki yok`);
   }
-  assert.ok(!/href="\/[^"#?]+\/"/.test(html.replace(/href="\/"/g, '')), 'sonu eğik çizgili iç link var');
+  const ana = html.slice(html.indexOf('<main'), html.indexOf('</main>')); // menüdeki /web/ sitenin şablonundan gelir
+  assert.ok(!/href="\/[^"#?]+\/"/.test(ana), 'sonu eğik çizgili iç link var');
 });
 
 test('şablon korunur: başlık, alt bilgi, menü ve erken erişim betiği aynen', () => {
@@ -80,7 +83,9 @@ test('şablon korunur: başlık, alt bilgi, menü ve erken erişim betiği aynen
   assert.equal(al(html, '<header class="site-header"', '</header>'), al(sablon, '<header class="site-header"', '</header>'));
   assert.equal(al(html, '<footer class="site-footer"', '</footer>'), al(sablon, '<footer class="site-footer"', '</footer>'));
   assert.equal(al(html, '<script id="mz-menu">', '</script>'), al(sablon, '<script id="mz-menu">', '</script>'));
-  assert.ok(html.includes('<script src="/assets/early-access-6b376a32.js" defer></script>'));
+  assert.match(html, /<script src="\/assets\/msim-ea-[A-Z0-9]{8}\.js" defer><\/script>/);
+  assert.equal((html.match(/<form [^>]*data-ea-form/g) || []).length, 1);
+  assert.ok(!html.includes('mz-toc-df'), 'yüzen içindekiler betiği araç sayfasında olmamalı');
   assert.ok(html.includes('href="/#download">Erken erişime katılın</a>'));
   for (const id of ['motonom-critical', 'mz-crit', 'embed-css', 'mz-design-20261023', 'blog-css']) {
     assert.equal(al(html, `<style id="${id}">`, '</style>'), al(sablon, `<style id="${id}">`, '</style>'), `${id} değişmiş`);
@@ -98,7 +103,7 @@ test('görsel kredisi yok, görseller sabit boyutlu, pazar yeri iddiası yok', (
 test('hash\'li yeni dosyalar; Faz 2 yalnızca dinamik import ile', () => {
   const assets = fs.readdirSync(path.join(OUT, 'site/assets'));
   for (const f of assets) {
-    assert.match(f, /^msim-([a-z]+-)?[A-Z0-9]{8}\.(js|css)$/);
+    assert.match(f, /^msim-([a-z]+-)?[A-Z0-9]{8}\.(js|css|webp|png)$/);
     assert.ok(!fs.existsSync(path.join(SITE, 'assets', f)));
   }
   const giris = rapor.js.giris;
@@ -112,6 +117,26 @@ test('hash\'li yeni dosyalar; Faz 2 yalnızca dinamik import ile', () => {
     const icerik = fs.readFileSync(path.join(OUT, 'site/assets', f), 'utf8');
     assert.ok(!/kaynak_url|erisim_tarihi|honda\.com\.tr|yamaha-motor\.eu|bmw-motorrad|suzuki\.com\.tr|ktm\.com/.test(icerik), `${f} kaynak bilgisi içeriyor`);
   }
+});
+
+test('yöntem metnindeki sayılar kodla aynı', () => {
+  const y = metin(bolum('nasil-hesapliyoruz')); const v = (x) => String(x).replace('.', ',');
+  assert.ok(y.includes(`saniyede ${Math.round(1 / ADIM)} adımla`));
+  assert.ok(y.includes(`kuru zemin ${v(VARSAYIM.tutus.kuru)}; ıslak zemin ${v(VARSAYIM.tutus.islak)}`));
+  assert.ok(y.includes(`yüzde ${Math.round(VARSAYIM.surucuPayi * 100)}’sını`));
+  assert.ok(y.includes(`düz viteste ${v(VARSAYIM.vitesSuresi.manuel)} s, DCT’de ${v(VARSAYIM.vitesSuresi.dct)} s`));
+  assert.ok(y.includes(`düz viteste ${v(VARSAYIM.verim.manuel.toFixed(2))}, DCT’de ${v(VARSAYIM.verim.dct)}, CVT’de ${v(VARSAYIM.verim.cvt.toFixed(2))}`));
+  assert.ok(y.includes(`${YUZ_SINIRI} saniyede 100 km/s’ye ulaşılamıyorsa`));
+});
+
+test('başlangıç görseli: hash\'li webp, sabit boyutlu, tembel yüklenir', () => {
+  const [img] = bolum('surus-simulasyonu').match(/<img [^>]*>/g);
+  const yol = img.match(/src="([^"]+)"/)[1];
+  assert.match(yol, /^\/assets\/msim-poster-[A-F0-9]{8}\.webp$/);
+  assert.match(img, /width="1120" height="600" alt="" loading="lazy"/);
+  const g = fs.readFileSync(path.join(OUT, 'site', yol));
+  assert.equal(g.subarray(8, 12).toString('latin1'), 'WEBP');
+  assert.ok(g.length < 60000, `${g.length} B`);
 });
 
 test('veri dosyası /veri/motosiklet-modelleri.json olarak yayımlanır', () => {
