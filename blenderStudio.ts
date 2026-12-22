@@ -85,9 +85,9 @@ export const carbonCeramic: FrameDef<CeramicState> = {
             const layer = cachedLayer(s, 'cal', accent.join(','), ctx, g => {
                 const k = Math.hypot(g.getTransform().a);
                 g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5 * k; g.shadowOffsetY = 1.8 * k; drawFit(g, cal, A.cal); g.restore();
-                // açık tema renklerinde boya koyulaşır, beyaz yazı okunur kalır
+                // açık tema renklerinde boya koyulaşır, beyaz yazı okunur kalır; ikinci kat alttaki griyi örter
                 const lum = 0.3 * accent[0] + 0.59 * accent[1] + 0.11 * accent[2];
-                tintOver(g, cal, A.cal, cm, A.cmask, mix(accent, [0, 0, 0], clamp((lum - 95) / 180, 0, 0.36)), 0.05, 0.5);
+                for (let i = 0; i < 2; i++) tintOver(g, cal, A.cal, cm, A.cmask, mix(accent, [0, 0, 0], clamp((lum - 95) / 180, 0, 0.36)), 0.02, 0.1);
             });
             drawLayer(ctx, layer, [b[0] - 6, b[1] - 6, b[2] + 12, b[3] + 12], undefined, 0, ox, oy);
             lightPass(ctx, sweep, A.sweep, t + 1.2, 5.2, 1.7, 0.6);

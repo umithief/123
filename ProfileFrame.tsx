@@ -27,7 +27,7 @@ export const RANK_FRAMES: { id: ProfileFrameId; rank: string; minApex: number; d
     { id: 'rank-commander', rank: 'Rota Komutanı', minApex: 5000, description: 'Altın, akan rota çizgisi ve sekiz yön ucu' },
     { id: 'rank-master', rank: 'Kademe Ustası', minApex: 12000, description: 'Platin, giyoş mine, yakut ve dolaşan enerji' },
     { id: 'rank-elite', rank: 'Elit Sürücü', minApex: 20000, description: 'Obsidyen, altın, elmas ve kanatlar' },
-    { id: 'rank-legend', rank: 'Efsane Sürücü', minApex: 35000, description: 'Beyaz altın, taç, kanatlar, alev ve ışık huzmeleri' },
+    { id: 'rank-legend', rank: 'Efsane Sürücü', minApex: 35000, description: 'Beyaz altın, taç, kanatlar ve ışık huzmeleri' },
 ];
 
 // Davet çerçevesi: davetiyle kayıt olan arkadaş sayısı bu eşiğe ulaşınca açılır
