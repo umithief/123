@@ -50,26 +50,31 @@ export const carbonCeramic: FrameDef<CeramicState> = {
         if (heat) {
             const h = cachedLayer(s, 'heat', '', ctx, g => {
                 drawFit(g, heat, A.heat);
-                g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(255,138,62)'; g.fillRect(-130, -130, 260, 260);
+                g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(255,104,26)'; g.fillRect(-130, -130, 260, 260);
                 g.globalCompositeOperation = 'destination-in'; drawFit(g, heat, A.heat);
             });
             // sıcaklık kaliperin çıkışında en yüksek, tur boyunca düşer: dönmeyen maske, dönen disk
             const zone = cachedLayer(s, 'zone', '', ctx, g => {
                 const c = g.createConicGradient ? g.createConicGradient(CC_EXIT * DEG, 0, 0) : null;
-                if (c) [1, 0.84, 0.56, 0.32, 0.18, 0.14, 0.38, 1].forEach((a, i) => c.addColorStop([0, 0.1, 0.25, 0.42, 0.6, 0.82, 0.9, 1][i], `rgba(255,255,255,${a})`));
+                if (c) [1, 1, 0.92, 0.5, 0.14, 0, 0.35, 1].forEach((a, i) => c.addColorStop([0, 0.1, 0.24, 0.36, 0.5, 0.64, 0.93, 1][i], `rgba(255,255,255,${a})`));
                 g.fillStyle = c ?? '#fff'; g.fillRect(-130, -130, 260, 260);
+            });
+            // kor tek katmandır: koyu zemin üstüne kor rengi (gri karbonun üstünde pembeye kaçmasın)
+            const hot = cachedLayer(s, 'hot', '', ctx, g => {
+                drawFit(g, heat, A.heat); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(58,12,0)'; g.fillRect(-130, -130, 260, 260);
+                g.globalCompositeOperation = 'lighter'; g.drawImage(h, -130, -130, 260, 260);
             });
             // hızlı dönüşte ısı da diskle birlikte bulanır
             const hb = cachedLayer(s, 'heatB', '', ctx, g => {
                 g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 / 20;
-                for (let i = 0; i < 20; i++) { g.rotate(1.5 * DEG); g.drawImage(h, -130, -130, 260, 260); }
+                for (let i = 0; i < 20; i++) { g.rotate(1.5 * DEG); g.drawImage(hot, -130, -130, 260, 260); }
             });
-            const f = clamp((s.om - 90) / 220, 0, 1), k = s.heat ** 1.2;
+            const f = clamp((s.om - 90) / 220, 0, 1), k = Math.min(1, 1.15 * s.heat ** 1.1);
             if (s.heat > 0.02) {
                 ctx.save();
-                ctx.globalCompositeOperation = 'lighter';
-                if (f < 0.98) reveal(s, ctx, h, [[zone, 0, k * (1 - f)]], { spin: s.th * DEG, scale: 0.5 });
+                if (f < 0.98) reveal(s, ctx, hot, [[zone, 0, k * (1 - f)]], { spin: s.th * DEG, scale: 0.5 });
                 if (f > 0.02) reveal(s, ctx, hb, [[zone, 0, k * f]], { scale: 0.5, slot: 1 });
+                ctx.globalCompositeOperation = 'lighter';
                 for (let j = 0; j < 6; j++) { const [x, y] = pt(CC_EXIT + 6 + j * 13, 90.5); bloom(ctx, x, y, 15, [255, 104, 18], 0.32 * s.heat * (1 - j / 6)); }
                 ctx.restore();
             }
@@ -80,7 +85,9 @@ export const carbonCeramic: FrameDef<CeramicState> = {
             const layer = cachedLayer(s, 'cal', accent.join(','), ctx, g => {
                 const k = Math.hypot(g.getTransform().a);
                 g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5 * k; g.shadowOffsetY = 1.8 * k; drawFit(g, cal, A.cal); g.restore();
-                tintOver(g, cal, A.cal, cm, A.cmask, accent, 0.06, 0.5);
+                // açık tema renklerinde boya koyulaşır, beyaz yazı okunur kalır
+                const lum = 0.3 * accent[0] + 0.59 * accent[1] + 0.11 * accent[2];
+                tintOver(g, cal, A.cal, cm, A.cmask, mix(accent, [0, 0, 0], clamp((lum - 95) / 180, 0, 0.36)), 0.05, 0.5);
             });
             drawLayer(ctx, layer, [b[0] - 6, b[1] - 6, b[2] + 12, b[3] + 12], undefined, 0, ox, oy);
             lightPass(ctx, sweep, A.sweep, t + 1.2, 5.2, 1.7, 0.6);

@@ -1725,6 +1725,9 @@ const kilometre: FrameDef<{ cyc: number; ride: number; burst: KmSpark[]; dust: D
             ctx.fillText(td[i], cx, 0.4 + 10 * (1 - e));
             ctx.restore();
         }
+        ctx.font = '800 4.7px "Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.fillStyle = 'rgba(20,9,0,.85)'; ctx.fillText('KM', 14.55, 0.65);
+        ctx.fillStyle = '#fff0bf'; ctx.fillText('KM', 14.4, 0.3);
         if (flash > 0) { ctx.globalCompositeOperation = 'lighter'; bloom(ctx, 0, 0, 22, KM_GOLD, flash); ctx.globalCompositeOperation = 'source-over'; }
         ctx.restore();
 
@@ -2486,7 +2489,8 @@ const cityRibbon = (ctx: CanvasRenderingContext2D, accent: RGB, text: string, dr
     }
     const P = (r: number, a: number): [number, number] => [r * Math.cos(a), r * Math.sin(a)];
     if (!drawText) return;
-    // Harfler: soldan sağa, tepeleri merkeze bakar
+    // Harfler: soldan sağa, tepeleri merkeze bakar; açık temada şeride kazınmış koyu, koyu temada altın
+    const bright = 0.3 * accent[0] + 0.59 * accent[1] + 0.11 * accent[2] > 115;
     const textHalf = total / 2 / R;
     let a = C + textHalf;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2495,8 +2499,8 @@ const cityRibbon = (ctx: CanvasRenderingContext2D, accent: RGB, text: string, dr
         const am = a - da / 2;
         ctx.save();
         ctx.translate(R * Math.cos(am), R * Math.sin(am)); ctx.rotate(am - Math.PI / 2);
-        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillText(ch, 0.18, 0.3);
-        ctx.fillStyle = '#ffeab0'; ctx.fillText(ch, 0, 0);
+        ctx.fillStyle = bright ? 'rgba(255,246,214,.75)' : 'rgba(0,0,0,.55)'; ctx.fillText(ch, bright ? 0 : 0.18, 0.34);
+        ctx.fillStyle = bright ? '#2c1804' : '#fff1c4'; ctx.fillText(ch, 0, 0);
         ctx.restore();
         a -= da + track / R;
     });
